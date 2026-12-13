@@ -57,39 +57,41 @@
       margin-top: 2em;
     }
   </style>
+
   <header>
     <b>ONEIR　 /　 EXPLORE</b
-    ><a href="../../site/hybrid.html">Open interactive map ↗</a>
+    ><a href="../../site/hybrid.html?size=1000">Explore 1,000 dreams ↗</a>
   </header>
+  <p>
+    Select a place name to enter its neighborhood. F fits the current angle. R
+    resets the camera. Switch between neighborhood, emotion and chronology in
+    the lower left.
+  </p>
   <div id="captures"></div>
-  <h2>In motion</h2>
-  <video
-    src="Walkthrough.mp4"
-    poster="DefaultRotated.png"
-    controls
-    playsinline
-    preload="metadata"
-  ></video>
-  <h2>Direction</h2>
+  <h2>What changed</h2>
   <p>
-    The AI Tools image inspired the thin curved rim, mirrored engravings and
-    warmer lower wall of the toolbar. The Credit Karma image suggested
-    concentrating color along one edge. The exposure is computed once per
-    appearance and layout, so the grain stays still during orbit.
+    The demo generator places many records on nearly identical rings. The
+    previous view scaled the whole archive at once. The new view spaces
+    neighborhoods independently, keeps their internal depth and resolves point
+    collisions locally. Color follows place by default. Gray records have no
+    qualifying neighborhood.
   </p>
   <p>
-    <a
-      href="https://dribbble.com/shots/27880252-SuperPower-Mobile-Smart-Health-Tracking-App-UI"
-      >SuperPower</a
-    >
-    informed the contrast between close-set type and diffused light.
-    <a href="https://explorecineverse.pages.dev/">Cineverse</a> informed the
-    depth-sensitive camera. Each luminous point is a fictional record. The grid
-    sharpens during rotation and recedes when the camera settles.
+    Neighborhoods use recurring places among records in the existing
+    mutual-neighbor graph. Multiple components can share a place. A connected
+    component can contain several places. These names describe a view of the
+    archive, not new stored relationships.
   </p>
   <p>
-    <a href="Board.html">Material board</a>　
-    <a href="Walkthrough.mp4">Recording</a>
+    Bounding sphere overlaps fell from 19 to 0 in the small archive and 21 to 0
+    in the large archive. Groups can still overlap in projection during
+    rotation. Colliding labels yield to clearer ones. The 390 × 844 captures use
+    mobile Chromium emulation.
+  </p>
+  <p>
+    <a href="../../site/hybrid.html?size=1000&amp;layout=original"
+      >Inspect original coordinates</a
+    >　 <a href="../../site/hybrid.html">Explore 30 dreams</a>
   </p>
   <script>
     const capture = (name, label) =>
@@ -102,21 +104,27 @@
       '.png"></a><figcaption>' +
       label +
       "</figcaption></figure>";
-    document.getElementById("captures").innerHTML =
-      capture("Default", "Default · 1440 × 900") +
-      capture("DefaultRotated", "After orbit · 1440 × 900") +
-      capture("Sparse", "30 dreams · 1920 × 1080") +
-      capture("Dense", "1,000 dreams · 1920 × 1080") +
-      capture("DenseRotated", "1,000 dreams after orbit · 1920 × 1080") +
-      capture("Light", "Light appearance · 1440 × 900") +
+    const shot = (file, label) => capture("Map/" + file, label);
+    document.querySelector("#captures").innerHTML =
+      shot("Overview", "Neighborhoods · 1,000 dreams") +
+      shot("Neighborhood", "Orchard · 96 dreams") +
+      shot("Selection", "Selected dream and its strongest connections") +
+      shot("Orbit0", "Orbit and fit") +
       "<section>" +
-      capture("Phone", "30 dreams · 390 × 844") +
-      capture("PhoneDense", "1,000 dreams · 390 × 844") +
-      "</section><h2>Material details</h2>" +
-      capture("Expanded", "Toolbar on hover · 2×") +
+      shot("Orbit1", "Second angle") +
+      shot("Orbit2", "Third angle") +
+      "</section>" +
+      shot("Sparse", "30 dreams") +
       "<section>" +
-      capture("Lens", "Resting toolbar · 2×") +
-      capture("Search", "Search · 2×") +
-      "</section>";
+      shot("Mobile", "1,000 dreams · phone") +
+      shot("Phone", "30 dreams · phone") +
+      "</section>" +
+      shot("Light", "Light appearance") +
+      "<section>" +
+      shot("Emotion", "By emotion") +
+      shot("Chronology", "By date") +
+      "</section><h2>Same 1,000 dreams at 1920 × 1080</h2>" +
+      capture("Dense", "Previous arrangement · 67a4ced") +
+      shot("Universe", "Revised arrangement");
   </script>
 </html>

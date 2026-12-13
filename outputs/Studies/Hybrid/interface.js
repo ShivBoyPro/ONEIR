@@ -36,6 +36,7 @@ const neighbors = (d) =>
     .slice(0, 6);
 Object.assign(icons, {
   mark: '<path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4.6"/><path fill="currentColor" stroke="none" d="M12 7.4a4.6 4.6 0 1 0 4.6 4.6A4.6 4.6 0 0 1 12 7.4"/>',
+  restore: '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',
   index:
     '<path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4" stroke-width="2"/>',
   journal:
@@ -64,6 +65,7 @@ const shortcuts = {
   next: "]",
   close: "Esc",
   fit: "F",
+  resetView: "R",
   time: "T",
 };
 const control = (a, k, t) => btn(a, k, t, true);
@@ -72,16 +74,15 @@ const finder = `<label class="finder">${icon("search")}<input type="search" auto
 const pager =
   control("prev", "left", "Previous dream") +
   control("next", "chevron-right", "Next dream");
-let disposeOptics;
+
 function mount() {
-  disposeOptics?.();
   scene?.dispose();
   open = journal = indexed = searching = timeline = false;
   q = "";
   selected = 0;
   main.innerHTML = `<div id="world"><canvas id="map"></canvas><canvas id="touch" tabindex="0" aria-label="Dream map. Drag to orbit. Use the bracket keys to select a dream."></canvas>
- <div class="meta"><b>${ds().length.toLocaleString("en")} dreams</b><span>Fictional archive</span></div>
- <div class="zoom plate">${btn("back", "arrow-left", "Previous view", true, "id=previous hidden") + control("plus", "plus", "Zoom in") + control("minus", "minus", "Zoom out") + control("fit", "focus", "Fit map")}</div>
+ <div id="regions"></div><div class="meta"><b>${ds().length.toLocaleString("en")} dreams</b><span>Fictional archive</span><select aria-label="Color dreams by" id="colorBy"><option value="place">Neighborhood</option><option value="time">Chronology</option><option value="emotion">Emotion</option></select><div id="key"></div></div>
+ <div class="zoom plate">${btn("back", "arrow-left", "Previous view", true, "id=previous hidden") + control("plus", "plus", "Zoom in") + control("minus", "minus", "Zoom out") + control("fit", "focus", "Fit all") + control("resetView", "restore", "Reset view")}</div>
  <aside id="index" class="plate" inert><header><h2>Dream index</h2>${control("sort", "sort", "Reverse order") + control("index", "x", "Close index")}</header><div class="entries"></div></aside>
  <div id="lookup" class="plate">${control("search", "search", "Search dreams")}<input type="search" autocomplete="off" aria-label="Search dreams" placeholder="Search dreams"><kbd>/</kbd><div id="results"></div></div>
  <section id="reader" class="plate" inert aria-label="Selected dream"></section></div>
@@ -106,7 +107,7 @@ function mount() {
     review: (d) => pick(ds().indexOf(d)),
   });
   const nav = $("nav");
-  disposeOptics = expose($("#world"));
+  $("#colorBy").onchange = (e) => scene.colorBy(e.target.value);
   function expand() {
     clearTimeout(fold);
     nav.classList.add("expanded");
@@ -368,7 +369,17 @@ function act(a) {
       ],
     );
   }
+  if (a === "resetView") {
+    search(false);
+    indexed = false;
+    closeReader();
+    sync();
+    scene.reset();
+  }
   if (a === "fit") {
+    search(false);
+    indexed = false;
+    sync();
     closeReader();
     scene.fit();
   }
@@ -444,7 +455,7 @@ document.onkeydown = (e) => {
     ]?.focus();
     return;
   }
-  if (e.target.tagName === "INPUT") return;
+  if (["INPUT", "SELECT"].includes(e.target.tagName)) return;
   if (journal && ["ArrowDown", "ArrowUp"].includes(e.key)) {
     e.preventDefault();
     act(e.key === "ArrowDown" ? "next" : "prev");

@@ -43,13 +43,9 @@ return vec4(col.rgb,pivot.w*coverage*fade);
 }`
     : ""
 }
-void main(){${grid ? "if(col.a< -1.5){gl_FragColor=ground();return;}" : ""}if(col.a<0.){gl_FragColor=vec4(col.rgb,-col.a);return;}float d=length(gl_PointCoord-.5)*5.;
-float aa=max(.055,${grid ? "fwidth(d)*.7" : ".14"});
-float core=1.-smoothstep(.35-aa,.35+aa,d);
-float bloom=(exp(-d*3.)*.48+exp(-d*d*.85)*.059)*smoothstep(.42,.76,col.r);
-float intensity=smoothstep(.35,.94,col.a);
-float pearl=smoothstep(.6,.95,col.r)*(1.-smoothstep(.015,.32,length((gl_PointCoord-.5)*5.+vec2(.065,.08))));
-gl_FragColor=vec4(mix(col.rgb,vec3(1.,.99,.92),pearl*.84),col.a*min(1.,core+bloom*intensity));}`,
+void main(){${grid ? "if(col.a< -1.5){gl_FragColor=ground();return;}" : ""}if(col.a<0.){gl_FragColor=vec4(col.rgb,-col.a);return;}float d=length(gl_PointCoord-.5);
+float aa=${grid ? "max(.025,fwidth(d)*.55)" : ".1"};
+gl_FragColor=vec4(col.rgb,col.a*(1.-smoothstep(.37-aa,.37+aa,d)));}`,
     ],
   ]) {
     const shader = gl.createShader(type);
@@ -129,10 +125,10 @@ export function field({
     timeline = false,
     history = [],
     base,
-    angle = -0.36,
-    pitch = 0.39,
-    yawGoal = -0.36,
-    pitchGoal = 0.39,
+    angle = 0,
+    pitch = 0.16,
+    yawGoal = 0,
+    pitchGoal = 0.16,
     fade = 0,
     mix = 0;
   let emphasis = 0,
@@ -146,35 +142,148 @@ export function field({
     clusters = communities(records, prefs.decisions);
   let camera = [0, 0, 1, 0, 0, 0],
     goal = [...camera];
-  // Resolve theme pigments once without mutating any archive records.
-  const pigments = new Map(
-    records.map((d) => {
-      const theme = (d.themes || "").split(",")[0].trim().toLowerCase();
-      const amber =
-        ["home", "family", "danger", "travel"].includes(theme) ||
-        d.nightmare === "Yes";
-      const silver =
-        ["water", "flight", "school"].includes(theme) || d.lucid === "Yes";
-      return [
-        d,
-        amber
-          ? [
-              [1, 0.57, 0.28],
-              [0.62, 0.22, 0.06],
-            ]
-          : silver
-            ? [
-                [0.81, 0.88, 0.88],
-                [0.21, 0.28, 0.3],
-              ]
-            : [
-                [1, 0.9, 0.73],
-                [0.12, 0.095, 0.065],
-              ],
-      ];
-    }),
-  );
-  const extent = records.reduce((m, d) => Math.max(m, Math.hypot(...d.xyz)), 1);
+  let layout,
+    basePortrait,
+    extent,
+    pigments,
+    colorMode = "place";
+  const coords = (d) => layout.pos.get(d);
+  const badge = document.createElement("output");
+  badge.className = "placeName";
+  const regionLayer = document.querySelector("#regions");
+  function configure() {
+    basePortrait = w < h;
+    layout = neighborhoodLayout(
+      records,
+      clusters,
+      basePortrait,
+      new URLSearchParams(location.search).get("layout") === "original",
+    );
+    pigments = mapPigments(records, layout, colorMode);
+    extent = Math.max(1, ...records.map((d) => Math.hypot(...coords(d))));
+    regionLayer.replaceChildren(badge);
+    for (const g of layout.regions) {
+      const el = (g.el = document.createElement("button"));
+      el.className = "region";
+      el.textContent = g.name;
+      const count = document.createElement("small");
+      count.textContent = g.group.length;
+      el.append(count);
+      el.setAttribute("aria-label", g.name + ", " + g.group.length + " dreams");
+      el.onclick = () => {
+        remember();
+        stopFlight();
+        goal = [
+          0,
+          0,
+          Math.max(
+            3.5,
+            Math.min(9, (Math.min(w, h) * 0.33) / (g.radius * base)),
+          ),
+          ...g.center,
+        ];
+        flight = { from: [...camera], start: performance.now(), ms: 740 };
+        schedule();
+      };
+      regionLayer.append(el);
+    }
+  }
+  function annotate(light) {
+    const placed = [];
+    ctx.save();
+    ctx.font =
+      w < 600 ? "500 12px Archive, system-ui" : "500 14px Archive, system-ui";
+    const zoomed = layout.regions.find(
+      (g) =>
+        Math.abs(camera[0]) < w * 0.32 &&
+        Math.abs(camera[1]) < h * 0.32 &&
+        camera[2] > 2.3 &&
+        g.center.every((x, i) => Math.abs(x - camera[3 + i]) < 0.01),
+    );
+    badge.hidden = !zoomed || !!active || timeline || highlights.size > 0;
+    if (!badge.hidden)
+      badge.textContent =
+        zoomed.name + "  ·  " + zoomed.group.length + " dreams";
+    const visible = new Map(points.map((p) => [p.d, p]));
+    for (const g of layout.regions) {
+      const el = g.el;
+      if (timeline || active || highlights.size || camera[2] > 2.3) {
+        el.hidden = true;
+        continue;
+      }
+      const group = g.group
+        .map((d) => visible.get(d))
+        .filter((p) => p && p.x > 0 && p.x < w && p.y > 0 && p.y < h);
+      if (group.length < 2) {
+        el.hidden = true;
+        continue;
+      }
+      const xs = group.map((p) => p.x),
+        ys = group.map((p) => p.y);
+      const width =
+        Math.ceil(ctx.measureText(g.name).width) + (w < 600 ? 15 : 42);
+      const mid = xs.reduce((a, b) => a + b) / xs.length;
+      const gap = w < 600 ? 19 : 22,
+        above = Math.min(...ys) - gap,
+        below = Math.max(...ys) + gap;
+      let best = Infinity,
+        y,
+        x;
+      const preferAbove = w < 600 && below < h * 0.45;
+      for (const v of [
+        ...(preferAbove ? [above, below] : [below, above]),
+        below + 14,
+        above - 14,
+        below + 30,
+        above - 30,
+      ]) {
+        if (v < 86 || v > h - (w < 760 ? 151 : 99)) continue;
+        for (const shift of [0, -18, 18]) {
+          const u = Math.max(
+            width / 2 + 5,
+            Math.min(w - width / 2 - 5, mid + shift),
+          );
+          if (
+            placed.some(
+              (q) =>
+                Math.abs(u - q.x) < (width + q.width) / 2 + 3 &&
+                Math.abs(v - q.y) < 32,
+            )
+          )
+            continue;
+          let score =
+            Math.abs(shift) / 40 +
+            Math.min(Math.abs(v - above), Math.abs(v - below)) / 25;
+          for (const p of points)
+            if (Math.abs(p.y - v) < 15 && Math.abs(p.x - u) < width / 2)
+              score++;
+          if (score < best) {
+            best = score;
+            y = v;
+            x = u;
+          }
+          if (!best) break;
+        }
+        if (!best) break;
+      }
+      el.hidden = y === undefined || best > (w < 600 ? 5 : 2.5);
+      if (el.hidden) continue;
+      placed.push({ x, y, width });
+      el.style.transform =
+        "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
+      el.style.color =
+        colorMode === "place"
+          ? "rgb(" +
+            pigments
+              .get(g.group[0])
+              [Number(light)].map((x) => Math.round(x * 255))
+              .join(",") +
+            ")"
+          : "var(--fg)";
+    }
+    ctx.restore();
+    return placed;
+  }
   function project([x, y, z], compass = false) {
     if (!compass) {
       x -= camera[3];
@@ -268,7 +377,7 @@ export function field({
     return (calendar = { dates, ticks, unit, stride, baseY });
   }
   function location(d, i, z = camera[2]) {
-    const xy = project(d.xyz);
+    const xy = project(coords(d));
     if (!mix) return xy;
     const p = calendarAt(z).dates.get(d);
     return [
@@ -349,21 +458,21 @@ export function field({
         ctx.font = "500 11px Archive, system-ui";
         ctx.globalAlpha = 0.81 * (1 - mix);
         ctx.beginPath();
-        ctx.moveTo(58 + prefs.rail, h - 127 - (w < 760 ? 62 : 0));
-        ctx.lineTo(58 + prefs.rail + x, h - 127 - (w < 760 ? 62 : 0) + y);
+        ctx.moveTo(58 + prefs.rail, w < 760 ? 112 : h - 127);
+        ctx.lineTo(58 + prefs.rail + x, (w < 760 ? 112 : h - 127) + y);
         ctx.strokeStyle = ctx.fillStyle;
         ctx.stroke();
         ctx.fillText(
           "XYZ"[i],
           58 + prefs.rail + x * 1.45,
-          h - 123 - (w < 760 ? 62 : 0) + y * 1.45,
+          (w < 760 ? 116 : h - 123) + y * 1.45,
         );
       }
     }
     ctx.globalAlpha = 1;
     return lines;
   }
-  const offsetsByGroup = new Map();
+
   function draw(now) {
     const t = reduced.matches
       ? 1
@@ -409,10 +518,7 @@ export function field({
     const [pan, dy, z] = camera,
       dx = pan + inset;
 
-    const detail = z * Math.sqrt(30 / Math.max(1, items.length));
-    if (detail > 1.52) level = 3;
-    else if (detail < 0.77) level = 1;
-    else if (detail > 0.88 && detail < 1.38) level = 2;
+    level = z < 1.55 ? 1 : z < (items.length > 100 ? 3.3 : 2.3) ? 2 : 3;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const light = getComputedStyle(document.body).color === "rgb(24, 24, 24)",
@@ -425,6 +531,7 @@ export function field({
       let [x, y] = location(d, i, z);
       return { d, x: x * z + w / 2 + dx, y: y * z + h / 2 + dy };
     });
+    const occupied = annotate(light);
     segments = [];
     emphasis = damp(emphasis, Number(!!hover || !!active));
     if (emphasis !== Number(!!hover || !!active)) schedule();
@@ -478,15 +585,15 @@ export function field({
       let perspective = 1;
       if (!chosen && !timeline) {
         const depth =
-          ((d.xyz[0] - camera[3]) * Math.sin(angle) +
-            (d.xyz[2] - camera[5]) * Math.cos(angle)) *
+          ((coords(d)[0] - camera[3]) * Math.sin(angle) +
+            (coords(d)[2] - camera[5]) * Math.cos(angle)) *
             Math.cos(pitch) +
-          (d.xyz[1] - camera[4]) * Math.sin(pitch);
+          (coords(d)[1] - camera[4]) * Math.sin(pitch);
         perspective = Math.max(
           0.7,
           Math.min(1.35, 1 + (depth * 0.42) / extent),
         );
-        alpha *= Math.min(1, Math.max(0.42, 0.83 + (0.46 * depth) / extent));
+        alpha *= Math.min(1, Math.max(0.42, 0.89 + (0.34 * depth) / extent));
       }
       if (highlights.size && !highlights.has(d)) alpha = 0.17;
       if (chosen || highlights.has(d)) {
@@ -509,19 +616,13 @@ export function field({
               : items.length <= 50
                 ? 12
                 : w < 550
-                  ? 4
-                  : 6) * Math.sqrt(z),
+                  ? 3.6
+                  : 6.6) * Math.sqrt(z),
           );
       size *= perspective;
       if (mix && !chosen)
         size += (Math.min(10, calendar.stride * 0.84) - size) * mix;
-      data.push(
-        (2 * x) / w - 1,
-        1 - (2 * y) / h,
-        size * dpr * 5,
-        alpha,
-        ...rgb,
-      );
+      data.push((2 * x) / w - 1, 1 - (2 * y) / h, size * dpr, alpha, ...rgb);
       if (!paint) {
         ctx.fillStyle =
           "rgb(" + rgb.map((v) => Math.round(v * 255)).join(",") + ")";
@@ -573,55 +674,58 @@ export function field({
               ...camera.slice(3),
               (Number(prefs.opacity ?? 6) / 100) *
                 (1 - mix) *
-                (0.96 + 2.7 * fade),
+                (0.49 + 2.2 * fade),
             ],
             tint: light ? [0, 0, 0] : [1, 1, 1],
           },
     );
-    if (level < 3 && !focus && !timeline && !highlights.size) {
-      let visible = new Map(points.map((p) => [p.d, p]));
-      let seen = new Set();
-      for (let { group, key, count } of clusters) {
-        if (w < 550 && items.length > 100 && seen.size >= 4) break;
-        if (seen.has(key) || seen.size >= Math.max(4, Math.floor(w / 135)))
-          continue;
-        const members = group
-          .map((d) => visible.get(d))
-          .filter((p) => p && p.x > 0 && p.x < w && p.y > 0 && p.y < h);
-        if (members.length < 2 || count < 2) continue;
-        seen.add(key);
-        const cx = members.reduce((s, p) => s + p.x, 0) / members.length,
-          cy = members.reduce((s, p) => s + p.y, 0) / members.length;
-        const anchor = members.reduce((a, b) =>
-          Math.hypot(a.x - cx, a.y - cy) < Math.hypot(b.x - cx, b.y - cy)
-            ? a
-            : b,
-        );
-        labels.unshift({
-          ...anchor,
-          caption: key.split(" · ")[1],
-        });
-      }
+    // Intermediate scale: name recurring objects of distinct mutual-neighbor
+    // components, suppressing ambiguous duplicates.
+    if (level === 2 && !focus && !timeline && items.length > 100) {
+      const projected = new Map(points.map((p) => [p.d, p])),
+        seen = new Set();
+      for (const g of layout.regions)
+        for (const group of g.children) {
+          const names = new Map();
+          for (const d of group)
+            if (d.objects)
+              names.set(d.objects, (names.get(d.objects) || 0) + 1);
+          const [caption, count] =
+            [...names].sort((a, b) => b[1] - a[1])[0] || [];
+          if (
+            !caption ||
+            count < Math.max(3, group.length * 0.45) ||
+            seen.has(caption)
+          )
+            continue;
+          const members = group
+            .filter((d) => d.objects === caption)
+            .map((d) => projected.get(d))
+            .filter((p) => p && p.x > 0 && p.x < w && p.y > 0 && p.y < h);
+          if (members.length < 3) continue;
+          seen.add(caption);
+          const x = members.reduce((s, p) => s + p.x, 0) / members.length;
+          labels.unshift({
+            x,
+            y: Math.max(...members.map((p) => p.y)),
+            caption,
+            d: members[0].d,
+          });
+        }
     }
     const nextFade = new Map();
     let revealing = false;
-    if (w < 600 && items.length <= 50 && level === 2 && !focus) {
-      const outer = [...points].sort(
-        (a, b) => Math.abs(b.y - h / 2) - Math.abs(a.y - h / 2),
-      );
-      labels.length = 0;
-      labels.push(...outer);
-    }
-    let used = (level === 1 && !focus ? [] : points)
+    let used = points
       .filter((p) => p.x >= 0 && p.y >= 0 && p.x < w && p.y < h)
-      .map((p) => ({ x: p.x, y: p.y + 4, width: 14 }));
+      .map((p) => ({ x: p.x, y: p.y + 4, width: 14 }))
+      .concat(occupied);
     if (!timeline) used.push({ x: w / 2, y: h - 65, width: Math.min(w, 540) });
     for (let p of labels.sort(
       (a, b) =>
         Number(b.d === hover || b.d === active) -
         Number(a.d === hover || a.d === active),
     )) {
-      if (w < 600 && level === 2 && nextFade.size >= 4 && !focus) break;
+      if (nextFade.size >= (w < 600 ? 5 : 15) && !focus) break;
       ctx.fillStyle = p.caption ? (light ? "#505050" : "#fef5e5") : ink;
       ctx.font = p.caption
         ? "540 15px Archive, system-ui"
@@ -633,31 +737,21 @@ export function field({
       let s = p.caption
         ? p.caption[0].toUpperCase() + p.caption.slice(1)
         : title(p.d);
+      if (
+        !p.caption &&
+        p.d !== active &&
+        p.d !== hover &&
+        level === 3 &&
+        s.includes(" · ")
+      )
+        s = s.split(" · ").at(-1) + " · " + p.d.date;
       if (s.length > 30) s = s.slice(0, 29) + "…";
       let width = ctx.measureText(s).width + 12,
         x = p.x,
         y = p.y + (p.d === active ? 35 : 29);
       if (w < 600) x = Math.max(width / 2 + 8, Math.min(w - width / 2 - 8, x));
-      if (p.caption && level === 1) {
-        // Find a clear line within the actual group footprint.
-        let best = Infinity;
-        const prior = offsetsByGroup.get(p.caption);
-        const candidates =
-          prior && fade > 0.15 ? [prior] : [-24, 31, -42, 49, -60, 65];
-        for (const offset of candidates) {
-          const yy = p.y + offset;
-          if (yy < 80 || yy > h - 112) continue;
-          let score = Math.abs(offset) * 0.035 - (prior === offset ? 1.2 : 0);
-          for (const q of points)
-            if (Math.abs(q.x - x) < width / 2 && Math.abs(q.y - yy + 4) < 12)
-              score += 1;
-          if (score < best) {
-            best = score;
-            y = yy;
-            offsetsByGroup.set(p.caption, offset);
-          }
-        }
-      } else if (
+      if (
+        level === 3 ||
         p.caption ||
         connected.has(p.d) ||
         (w < 600 && items.length <= 50)
@@ -699,16 +793,6 @@ export function field({
         )
       )
         continue;
-      if (p.caption && level === 1) {
-        ctx.save();
-        ctx.shadowColor = light ? "#fff" : "#0a0705";
-        ctx.shadowBlur = fade > 0.1 ? 0 : 7;
-        ctx.strokeStyle = light ? "#f6f3eccc" : "#0b0908dc";
-        ctx.lineWidth = 7;
-        ctx.lineJoin = "round";
-        ctx.strokeText(s, x, y);
-        ctx.restore();
-      }
       if ((p.caption || !light) && level !== 1) {
         ctx.strokeStyle = light ? "#fafaf9" : "#0d090890";
         ctx.lineWidth = 4;
@@ -766,12 +850,14 @@ export function field({
     const mobile = sheet.width > w * 0.8;
     const radius =
       links
-        .map((n) => Math.hypot(...n.x.xyz.map((v, i) => v - active.xyz[i])))
+        .map((n) =>
+          Math.hypot(...coords(n.x).map((v, i) => v - coords(active)[i])),
+        )
         .sort((a, b) => a - b)[2] || extent * 0.55;
     let z = timeline
       ? camera[2]
       : Math.max(
-          1.28,
+          1.65,
           Math.min(
             5,
             (Math.min(
@@ -790,7 +876,7 @@ export function field({
       -x * z + (mobile ? 0 : sheet.width * (sheet.left > w / 2 ? -0.5 : 0.5)),
       -y * z - (mobile ? sheet.height * 0.5 - 32 : 0),
       z,
-      ...(timeline ? [0, 0, 0] : active.xyz),
+      ...(timeline ? [0, 0, 0] : coords(active)),
     ];
     const travel =
       Math.hypot(...goal.slice(3).map((v, i) => v - camera[i + 3])) / extent;
@@ -818,10 +904,21 @@ export function field({
         : 0;
     h = overlay.clientHeight;
     dpr = Math.min(2, devicePixelRatio);
-    base =
-      (Math.min(w, h) *
-        (w < 600 ? (records.length > 100 ? 0.45 : 0.455) : 0.47)) /
-      extent;
+    if (!layout || basePortrait !== w < h) configure();
+    base = 1;
+    const stored = [angle, pitch, camera];
+    angle = 0;
+    pitch = 0.16;
+    camera = [0, 0, 1, 0, 0, 0];
+    const projected = records.map((d) => project(coords(d)));
+    const rx = Math.max(...projected.map((p) => Math.abs(p[0]))),
+      ry = Math.max(...projected.map((p) => Math.abs(p[1])));
+    base = Math.min(
+      (w * (w < 760 ? 0.414 : 0.41)) / (rx || 1),
+      (h / 2 - (w < 760 ? 174 : 138)) / (ry || 1),
+    );
+    if (base < 1) base = (Math.min(w, h) * 0.31) / extent;
+    [angle, pitch, camera] = stored;
     for (let c of [canvas, overlay]) {
       c.width = w * dpr;
       c.height = h * dpr;
@@ -1009,7 +1106,7 @@ export function field({
     preview(d) {
       if (active || timeline) return;
       previewOrigin ??= [...camera];
-      goal = [0, 0, Math.max(1.35, camera[2]), ...d.xyz];
+      goal = [0, 0, Math.max(1.35, camera[2]), ...coords(d)];
       flight = { from: [...camera], ms: 430, start: performance.now() };
       schedule();
     },
@@ -1040,10 +1137,67 @@ export function field({
       items = ds;
       schedule();
     },
+    colorBy(mode) {
+      colorMode = mode;
+      pigments = mapPigments(records, layout, mode);
+      const legend = document.querySelector("#key");
+      legend.replaceChildren();
+      if (mode !== "place") {
+        const rows = new Map();
+        for (const d of records) {
+          const pair = pigments.get(d),
+            id = pair[0].join();
+          if (!rows.has(id)) rows.set(id, { pair, items: [] });
+          rows.get(id).items.push(d);
+        }
+        for (const { pair, items } of rows.values()) {
+          const line = document.createElement("div");
+          line.style.setProperty(
+            "--dot",
+            "rgb(" + pair[0].map((x) => Math.round(x * 255)).join(",") + ")",
+          );
+          line.style.setProperty(
+            "--ink",
+            "rgb(" + pair[1].map((x) => Math.round(x * 255)).join(",") + ")",
+          );
+          line.textContent =
+            mode === "time"
+              ? items.at(-1).date + " – " + items[0].date
+              : !items[0].during ||
+                  items.some((d) => d.during !== items[0].during)
+                ? "Other or untagged"
+                : items[0].during;
+          legend.append(line);
+        }
+      }
+      schedule();
+    },
     fit() {
+      if (timeline) return this.reset();
       stopFlight();
-      yawGoal = -0.36;
-      pitchGoal = 0.39;
+      const saved = camera;
+      camera = [0, 0, 1, 0, 0, 0];
+      const ps = records.map((d) => project(coords(d)));
+      camera = saved;
+      const x = Math.max(...ps.map((p) => Math.abs(p[0]))),
+        y = Math.max(...ps.map((p) => Math.abs(p[1])));
+      const fit = Math.min(
+        (w * 0.405) / (x || 1),
+        Math.max(h * 0.22, h / 2 - (w < 760 ? 170 : 135)) / (y || 1),
+        1,
+      );
+      goal = [0, 0, fit, 0, 0, 0];
+      yawGoal = angle;
+      pitchGoal = pitch;
+      schedule();
+    },
+    reset() {
+      trail.length = 0;
+      document.querySelector("#previous").hidden = true;
+
+      stopFlight();
+      yawGoal = 0;
+      pitchGoal = 0.16;
       goal = [0, 0, 1, 0, 0, 0];
       schedule();
     },
@@ -1051,7 +1205,7 @@ export function field({
       trail.length = 0;
       document.querySelector("#previous").hidden = true;
       timeline = !timeline;
-      this.fit();
+      this.reset();
       return timeline;
     },
     dispose() {
