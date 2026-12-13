@@ -72,7 +72,9 @@ const finder = `<label class="finder">${icon("search")}<input type="search" auto
 const pager =
   control("prev", "left", "Previous dream") +
   control("next", "chevron-right", "Next dream");
+let disposeOptics;
 function mount() {
+  disposeOptics?.();
   scene?.dispose();
   open = journal = indexed = searching = timeline = false;
   q = "";
@@ -104,6 +106,7 @@ function mount() {
     review: (d) => pick(ds().indexOf(d)),
   });
   const nav = $("nav");
+  disposeOptics = expose($("#world"));
   function expand() {
     clearTimeout(fold);
     nav.classList.add("expanded");

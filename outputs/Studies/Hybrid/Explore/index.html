@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ONEIR · Explore</title>
+  <style>
+    body {
+      margin: 0 auto;
+      max-width: 1320px;
+      padding: 4vw;
+      background: #100f0e;
+      color: #eeeae0;
+      font: 16px/1.5 system-ui;
+    }
+    a {
+      color: inherit;
+      text-underline-offset: 4px;
+    }
+    img,
+    video {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+    }
+    header,
+    section {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    header {
+      margin-bottom: 2rem;
+    }
+    header b {
+      letter-spacing: 0.19em;
+    }
+    figure {
+      margin: 0 0 30px;
+    }
+    figcaption {
+      color: #c6bfb6;
+      margin-top: 0.6rem;
+    }
+    section figure {
+      flex: 1;
+      min-width: min(290px, 100%);
+    }
+    p {
+      max-width: 66ch;
+      color: #c6bfb6;
+    }
+    h2 {
+      letter-spacing: -0.04em;
+      font-weight: 500;
+      margin-top: 2em;
+    }
+  </style>
+  <header>
+    <b>ONEIR　 /　 EXPLORE</b
+    ><a href="../../site/hybrid.html">Open interactive map ↗</a>
+  </header>
+  <div id="captures"></div>
+  <h2>In motion</h2>
+  <video
+    src="Walkthrough.mp4"
+    poster="DefaultRotated.png"
+    controls
+    playsinline
+    preload="metadata"
+  ></video>
+  <h2>Direction</h2>
+  <p>
+    The AI Tools image inspired the thin curved rim, mirrored engravings and
+    warmer lower wall of the toolbar. The Credit Karma image suggested
+    concentrating color along one edge. The exposure is computed once per
+    appearance and layout, so the grain stays still during orbit.
+  </p>
+  <p>
+    <a
+      href="https://dribbble.com/shots/27880252-SuperPower-Mobile-Smart-Health-Tracking-App-UI"
+      >SuperPower</a
+    >
+    informed the contrast between close-set type and diffused light.
+    <a href="https://explorecineverse.pages.dev/">Cineverse</a> informed the
+    depth-sensitive camera. Each luminous point is a fictional record. The grid
+    sharpens during rotation and recedes when the camera settles.
+  </p>
+  <p>
+    <a href="Board.html">Material board</a>　
+    <a href="Walkthrough.mp4">Recording</a>
+  </p>
+  <script>
+    const capture = (name, label) =>
+      '<figure><a href="' +
+      name +
+      '.png"><img loading="lazy" alt="' +
+      label +
+      '" src="' +
+      name +
+      '.png"></a><figcaption>' +
+      label +
+      "</figcaption></figure>";
+    document.getElementById("captures").innerHTML =
+      capture("Default", "Default · 1440 × 900") +
+      capture("DefaultRotated", "After orbit · 1440 × 900") +
+      capture("Sparse", "30 dreams · 1920 × 1080") +
+      capture("Dense", "1,000 dreams · 1920 × 1080") +
+      capture("DenseRotated", "1,000 dreams after orbit · 1920 × 1080") +
+      capture("Light", "Light appearance · 1440 × 900") +
+      "<section>" +
+      capture("Phone", "30 dreams · 390 × 844") +
+      capture("PhoneDense", "1,000 dreams · 390 × 844") +
+      "</section><h2>Material details</h2>" +
+      capture("Expanded", "Toolbar on hover · 2×") +
+      "<section>" +
+      capture("Lens", "Resting toolbar · 2×") +
+      capture("Search", "Search · 2×") +
+      "</section>";
+  </script>
+</html>
