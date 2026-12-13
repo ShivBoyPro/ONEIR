@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>ONEIR design studies</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --bg: #f5f3eb;
+      --fg: #24241f;
+      --border: #cbc7bb;
+      --accent: #42634f;
+      background: var(--bg);
+      color: var(--fg);
+      font: 15px/1.5 system-ui;
+      margin: 0;
+    }
+    body.dark {
+      --bg: #20231f;
+      --fg: #edece1;
+      --border: #535750;
+      --accent: #a6ccae;
+    }
+    header,
+    nav {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 15px 4%;
+      border-bottom: 1px solid var(--border);
+    }
+    button,
+    select,
+    textarea {
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+    }
+    button {
+      cursor: pointer;
+    }
+    h1 {
+      font: 44px/1 Georgia;
+      margin: 0 0 20px;
+    }
+    main {
+      margin: 5vh auto;
+      width: 92%;
+    }
+    .plot {
+      position: relative;
+      min-height: 340px;
+      border-block: 1px solid var(--border);
+    }
+    .plot button {
+      position: absolute;
+      border: 0;
+      padding: 3px;
+      color: var(--accent);
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .plot svg {
+      width: 100%;
+      height: 340px;
+    }
+    aside {
+      padding: 20px;
+    }
+    .atlas main {
+      display: grid;
+      grid-template-columns: 1fr minmax(230px, 28%);
+      gap: 24px;
+    }
+    .atlas aside {
+      border-left: 1px solid var(--border);
+    }
+    .ledger main {
+      max-width: 780px;
+    }
+    .ledger .plot {
+      min-height: 220px;
+    }
+    .ledger .plot svg {
+      height: 220px;
+    }
+    .ledger aside {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+    }
+    .index main {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: 75vh;
+    }
+    .index aside {
+      grid-area: 1/1;
+      border-right: 1px solid var(--border);
+      padding-left: 0;
+    }
+    .index .content {
+      padding: 0 32px;
+    }
+    .index h1 {
+      font-family: system-ui;
+      font-size: 30px;
+    }
+    .index .plot {
+      border: none;
+    }
+    .ledger h1 {
+      font: italic 46px Georgia;
+    }
+    .paper {
+      max-width: 64ch;
+      margin: 3vh auto;
+      font: 20px/1.75 Georgia;
+    }
+    .paper textarea {
+      display: block;
+      width: 100%;
+      height: 48vh;
+      font: inherit;
+    }
+    .paper p {
+      white-space: pre-wrap;
+    }
+    body.mode main {
+      display: block;
+    }
+    body.mode aside {
+      display: none;
+    }
+    @media (max-width: 710px) {
+      .atlas main,
+      .index main,
+      .ledger aside {
+        display: block;
+      }
+      .index aside,
+      .atlas aside {
+        border: 0;
+        padding: 12px 0;
+      }
+      .index .content {
+        padding: 0;
+      }
+      h1 {
+        font-size: 34px;
+      }
+      header,
+      nav {
+        gap: 6px;
+        padding: 8px 4%;
+      }
+      .plot,
+      .plot svg {
+        height: 290px;
+        min-height: 290px;
+      }
+    }
+  </style>
+  <header>
+    <b>ONEIR / design studies</b
+    ><select aria-label="Study">
+      <option value="atlas">Atlas</option>
+      <option value="ledger">Ledger</option>
+      <option value="index">Index</option></select
+    ><button onclick="document.body.classList.toggle('dark')">
+      Light / dark</button
+    ><span>Synthetic records</span>
+  </header>
+  <nav>
+    <button onclick="show('graph')">Explore</button
+    ><button onclick="show('record')">New dream</button
+    ><button onclick="show('read')">Read selection</button>
+  </nav>
+  <main></main>
+  <script>
+    let direction = "atlas",
+      mode = "graph",
+      selected = 0;
+    const data = [
+      [
+        "A room above the harbour",
+        "I woke inside a high room. The windows opened onto the water.",
+      ],
+      ["A train at low tide", "I waited until a train crossed the causeway."],
+      [
+        "The upstairs corridor",
+        "The corridor ended in an unfamiliar wooden door.",
+      ],
+    ];
+    const dropdown = document.querySelector("select");
+    dropdown.onchange = () => {
+      direction = dropdown.value;
+      show(mode);
+    };
+    function show(next, i = selected) {
+      mode = next;
+      selected = i;
+      document.body.classList.remove("atlas", "ledger", "index", "mode");
+      document.body.classList.add(direction);
+      if (mode !== "graph") document.body.classList.add("mode");
+      const d = data[i],
+        layout = {
+          atlas: [
+            [24, 35],
+            [58, 54],
+            [67, 77],
+          ],
+          ledger: [
+            [9, 77],
+            [42, 56],
+            [73, 34],
+          ],
+          index: [
+            [19, 59],
+            [51, 68],
+            [73, 23],
+          ],
+        }[direction];
+      document.querySelector("main").innerHTML =
+        mode === "graph"
+          ? '<div class="content"><h1>' +
+            {
+              atlas: "Dream map",
+              ledger: "The nightly record",
+              index: "Archive index",
+            }[direction] +
+            '</h1><div class="plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M' +
+            layout[0].join(" ") +
+            " L" +
+            layout[1].join(" ") +
+            '" fill="none" stroke="currentColor" stroke-width=".35" /></svg>' +
+            data
+              .map(
+                ([t], idx) =>
+                  '<button style="left:' +
+                  layout[idx][0] +
+                  "%;top:" +
+                  layout[idx][1] +
+                  "%;transform:translate(-8px,-50%)\" onclick=\"show('graph'," +
+                  idx +
+                  ')">● ' +
+                  (idx + 1) +
+                  "</button>",
+              )
+              .join("") +
+            "</div></div><aside><strong>" +
+            d[0] +
+            "</strong><p>" +
+            d[1] +
+            "</p><button onclick=\"show('read')\">Read dream</button></aside>"
+          : mode === "record"
+            ? '<div class="paper"><h1>New dream</h1><textarea aria-label="Dream" placeholder="Write what you remember"></textarea></div>'
+            : '<div class="paper"><h1>' +
+              d[0] +
+              "</h1><p>" +
+              d[1] +
+              "</p><button onclick=\"show('graph')\">Back to map</button></div>";
+    }
+    show(mode);
+  </script>
+</html>

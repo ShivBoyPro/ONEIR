@@ -1,0 +1,871 @@
+import { communities } from "./graph.js";
+// Point sprites and time-based camera damping adapted from Cineverse fb520fe.
+function renderer(canvas) {
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
+  if (!gl) return null;
+  const grid =
+    !!gl.getExtension("OES_standard_derivatives") &&
+    gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision >
+      0;
+  const program = gl.createProgram();
+  for (const [type, src] of [
+    [
+      gl.VERTEX_SHADER,
+      `attribute vec4 point;attribute vec3 tint;varying mediump vec4 col;
+ void main(){gl_Position=vec4(point.xy,0.,1.);gl_PointSize=point.z;col=vec4(tint,point.w);}`,
+    ],
+    [
+      gl.FRAGMENT_SHADER,
+      `${grid ? "#extension GL_OES_standard_derivatives : enable\nprecision highp float;" : "precision mediump float;"} varying mediump vec4 col;
+${
+  grid
+    ? `uniform vec4 view, lens, pivot, lod;
+float ruled(vec2 p){
+vec2 footprint=max(fwidth(p),vec2(.00001));
+vec2 dist=abs(fract(p-.5)-.5)/footprint;
+vec2 ink=(1.-smoothstep(vec2(.05),vec2(1.05),dist))*(1.-smoothstep(vec2(.12),vec2(.6),footprint));
+return max(ink.x,ink.y);
+}
+vec4 ground(){
+vec2 screen=gl_FragCoord.xy/view.z-view.xy;
+float a=lens.x,b=lens.y;
+vec3 forward=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));
+vec3 right=vec3(cos(a),0.,-sin(a));
+vec3 eye=pivot.xyz+lens.z*forward;
+vec3 ray=(right*screen.x+cross(forward,right)*screen.y)/view.w-forward;
+float t=-eye.y/(abs(ray.y)<.00001?.00001:ray.y);
+vec2 uv=(eye+t*ray).xz/lens.w;
+float coverage=mix(ruled(uv)*.65+ruled(uv*.2)*.9,ruled(uv*5.)*.65+ruled(uv)*.9,smoothstep(.15,.94,lod.x));
+vec2 ax=abs(uv)/max(fwidth(uv),vec2(.0001));
+coverage=max(coverage,lod.y*(1.-smoothstep(.1,1.25,min(ax.x,ax.y))));
+float fade=step(.001,t)*(1.-smoothstep(1.25,6.,t/lens.z))*smoothstep(.002,.066,abs(ray.y));
+return vec4(col.rgb,pivot.w*coverage*fade);
+}`
+    : ""
+}
+void main(){${grid ? "if(col.a< -1.5){gl_FragColor=ground();return;}" : ""}if(col.a<0.){gl_FragColor=vec4(col.rgb,-col.a);return;}float d=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(col.rgb,vec3(1.),.42*(1.-smoothstep(.0,.28,d))),col.a*(1.-smoothstep(.21,.48,d)));}`,
+    ],
+  ]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  for (const [name, size, offset] of [
+    ["point", 4, 0],
+    ["tint", 3, 16],
+  ]) {
+    const i = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, size, gl.FLOAT, false, 28, offset);
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(
+    gl.SRC_ALPHA,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+  );
+  return (data, lines, plane) => {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (grid && plane) {
+      for (let key of ["view", "lens", "pivot", "lod"])
+        gl.uniform4fv(gl.getUniformLocation(program, key), plane[key]);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array(
+          [
+            [-1, -1],
+            [3, -1],
+            [-1, 3],
+          ].flatMap((x) => [...x, 1, -2, ...plane.tint]),
+        ),
+        gl.DYNAMIC_DRAW,
+      );
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lines), gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.LINES, 0, lines.length / 7);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.POINTS, 0, data.length / 7);
+  };
+}
+export function field({
+  canvas,
+  overlay,
+  records,
+  prefs,
+  title,
+  related,
+  pick,
+  review,
+}) {
+  const paint = renderer(canvas),
+    ctx = overlay.getContext("2d"),
+    reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let reveal = 0,
+    leaving = false,
+    w,
+    h,
+    dpr,
+    frame,
+    last = 0,
+    items = records,
+    points = [],
+    active,
+    hover,
+    links = [],
+    timeline = false,
+    history = [],
+    base,
+    angle = -0.36,
+    pitch = 0.39,
+    yawGoal = -0.36,
+    pitchGoal = 0.39,
+    fade = 0,
+    mix = 0;
+  let segments = [],
+    edge,
+    previewOrigin,
+    highlights = new Set(),
+    flight,
+    level = 1,
+    clusters = communities(records, prefs.decisions);
+  let camera = [0, 0, 1, 0, 0, 0],
+    goal = [...camera];
+  const extent = records.reduce((m, d) => Math.max(m, Math.hypot(...d.xyz)), 1);
+  function project([x, y, z], compass = false) {
+    if (!compass) {
+      x -= camera[3];
+      y -= camera[4];
+      z -= camera[5];
+    }
+    const u = x * Math.cos(angle) - z * Math.sin(angle),
+      v = x * Math.sin(angle) + z * Math.cos(angle);
+    const ratio = compass
+      ? 0
+      : ((v * Math.cos(pitch) + y * Math.sin(pitch)) * camera[2]) /
+        (extent * 5);
+    if (ratio > 0.975) return [-1e6, -1e6];
+    const scale = base / (1 - ratio);
+    return [u * scale, (v * Math.sin(pitch) - y * Math.cos(pitch)) * scale];
+  }
+  function location(d, i) {
+    const xy = project(d.xyz);
+    if (!mix || !items.length) return xy;
+    const start = Date.parse(items.at(-1).date),
+      end = Date.parse(items[0].date);
+    const fraction =
+      end === start
+        ? items.length === 1
+          ? 0.5
+          : i / (items.length - 1)
+        : (Date.parse(d.date) - start) / (end - start);
+    return [
+      xy[0] * (1 - mix) + (fraction - 0.5) * w * 0.76 * mix,
+      xy[1] * (1 - mix * 0.65),
+    ];
+  }
+  function guides(dx, dy, z, light) {
+    const lines = [],
+      c = light ? 0 : 1,
+      R = extent * 1.17;
+    function vertex(v, a) {
+      let [x, y] = project(v);
+      lines.push(
+        (2 * (x * z + dx)) / w,
+        (-2 * (y * z + dy)) / h,
+        1,
+        -Math.max(0.00001, a * (1 - mix)),
+        c,
+        c,
+        c,
+      );
+    }
+    for (let i = 0; i < 3; i++) {
+      let unit = [0, 0, 0];
+      unit[i] = 1;
+      if (prefs.axes !== "Off") {
+        if (i === 1)
+          for (let j = -10; j < 10; j++)
+            for (let k of [j, j + 1])
+              vertex(
+                unit.map((x) => (x * k * R) / 10),
+                (0.048 + fade * 0.05) * (1 - Math.abs(k / 10) ** 4),
+              );
+        const [x, y] = project(unit.map((x) => x * R));
+        ctx.globalAlpha = 0.24 * (1 - mix);
+        ctx.fillText("XYZ"[i], x * z + w / 2 + dx, y * z + h / 2 + dy);
+      }
+      if (prefs.indicator !== "Off" && h > 440) {
+        let [x, y] = project(unit, true);
+        x = (x / base) * 25;
+        y = (y / base) * 25;
+        ctx.globalAlpha = 0.55 * (1 - mix);
+        ctx.beginPath();
+        ctx.moveTo(48 + prefs.rail, h - 127 - (w < 760 ? 62 : 0));
+        ctx.lineTo(48 + prefs.rail + x, h - 127 - (w < 760 ? 62 : 0) + y);
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.stroke();
+        ctx.fillText(
+          "XYZ"[i],
+          48 + prefs.rail + x * 1.45,
+          h - 123 - (w < 760 ? 62 : 0) + y * 1.45,
+        );
+      }
+    }
+    ctx.globalAlpha = 1;
+    return lines;
+  }
+  function draw(now) {
+    const t = reduced.matches
+      ? 1
+      : 1 - Math.exp(-Math.min(40, now - last || 16) / 85);
+    last = now;
+    const damp = (v, end) =>
+      Math.abs(v - end) < 0.0005 ? end : v + (end - v) * t;
+    reveal = reduced.matches
+      ? Number(!!active && !leaving)
+      : leaving
+        ? damp(reveal, 0)
+        : active
+          ? Math.min(1, reveal + t * 0.29)
+          : 0;
+    if (leaving && !reveal) {
+      leaving = false;
+      active = null;
+      links = [];
+    }
+    angle = damp(angle, yawGoal);
+    pitch = damp(pitch, pitchGoal);
+    mix = damp(mix, Number(timeline));
+    fade = damp(fade, 0);
+    if (flight) {
+      const u = reduced.matches
+          ? 1
+          : Math.min(1, Math.max(0, (now - flight.start) / flight.ms)),
+        k = u * u * u * (10 + u * (-15 + 6 * u));
+      camera = flight.from.map((x, i) =>
+        i === 2
+          ? Math.exp(Math.log(x) * (1 - k) + Math.log(goal[i]) * k)
+          : x + (goal[i] - x) * k,
+      );
+      if (u === 1) {
+        flight = null;
+        camera = [...goal];
+      }
+    } else
+      camera = camera.map((x, i) =>
+        Math.abs(goal[i] - x) < 0.0004 ? goal[i] : x + (goal[i] - x) * t,
+      );
+    const [dx, dy, z] = camera;
+    const detail = z * Math.sqrt(30 / Math.max(1, items.length));
+    if (detail > 1.52) level = 3;
+    else if (detail < 0.77) level = 1;
+    else if (detail > 0.88 && detail < 1.38) level = 2;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const light = getComputedStyle(document.body).color === "rgb(24, 24, 24)",
+      ink = light ? "#181818" : "#eaeaea";
+    ctx.font = "13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = ink;
+    const lines = guides(dx, dy, z, light);
+    points = items.map((d, i) => {
+      let [x, y] = location(d, i, z);
+      return { d, x: x * z + w / 2 + dx, y: y * z + h / 2 + dy };
+    });
+    segments = [];
+    const focus = points.find((p) => p.d === (active || hover)),
+      connected = new Set(links.map((l) => l.x));
+    if (focus)
+      for (const n of links) {
+        const q = points.find((p) => p.d === n.x);
+        if (!q) continue;
+        if (q.x < -10000 || focus.x < -10000) continue;
+        ctx.strokeStyle = n.manual
+          ? light
+            ? "#8e4900"
+            : "#ffc072"
+          : n.shared.some((s) => s.startsWith("people"))
+            ? light
+              ? "#973f6d"
+              : "#f099bc"
+            : light
+              ? "#565656"
+              : "#c7c7c7";
+        ctx.lineWidth = n.manual ? 2 : 1 + Math.min(0.9, n.score);
+        ctx.globalAlpha =
+          (active ? Math.max(0, (reveal - 0.22) / 0.78) : 1) * 0.62;
+        if (active) segments.push({ a: focus, b: q, n });
+        if (edge?.n === n) {
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 2.6;
+        }
+        ctx.setLineDash(n.manual ? [] : n.semantic ? [6, 4] : [2, 5]);
+        ctx.beginPath();
+        ctx.moveTo(focus.x, focus.y);
+        const f = active ? 1 - (1 - reveal) ** 3 : 1;
+        ctx.lineTo(
+          focus.x + (q.x - focus.x) * f,
+          focus.y + (q.y - focus.y) * f,
+        );
+        ctx.stroke();
+      }
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 1;
+    const data = [],
+      labels = [];
+    for (const p of points) {
+      let { x, y, d } = p;
+      if (x < -15 || y < -15 || x > w + 15 || y > h + 15) continue;
+      let chosen = d === active || d === hover,
+        alpha = (active || hover) && !chosen && !connected.has(d) ? 0.25 : 0.96;
+      const palette = {
+        water: [0.42, 0.76, 1],
+        home: [1, 0.78, 0.52],
+        travel: [0.67, 0.6, 1],
+        school: [0.48, 0.85, 0.78],
+        flight: [0.96, 0.62, 0.83],
+        danger: [1, 0.49, 0.43],
+        family: [1, 0.78, 0.52],
+        friendship: [0.87, 0.73, 0.97],
+        exploration: [0.59, 0.81, 0.97],
+        music: [0.94, 0.69, 0.85],
+      };
+      let rgb =
+        palette[(d.themes || "").split(",")[0].trim().toLowerCase()] ||
+        (d.lucid === "Yes"
+          ? [0.48, 0.75, 1]
+          : d.nightmare === "Yes"
+            ? [1, 0.5, 0.4]
+            : Array(3).fill(light ? 0.12 : 0.92));
+      if (light) rgb = rgb.map((x) => x * 0.6);
+      let perspective = 1;
+      if (!chosen && !timeline) {
+        const depth =
+          ((d.xyz[0] - camera[3]) * Math.sin(angle) +
+            (d.xyz[2] - camera[5]) * Math.cos(angle)) *
+            Math.cos(pitch) +
+          (d.xyz[1] - camera[4]) * Math.sin(pitch);
+        perspective = Math.max(
+          0.7,
+          Math.min(1.35, 1 + (depth * 0.42) / extent),
+        );
+        alpha *= Math.min(1, Math.max(0.42, 0.83 + (0.46 * depth) / extent));
+      }
+      if (highlights.size && !highlights.has(d)) alpha = 0.17;
+      if (chosen || highlights.has(d)) {
+        ctx.save();
+        ctx.strokeStyle = light ? "#303030" : "#eee";
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.globalAlpha = chosen ? 0.54 : 0.85;
+        ctx.arc(x, y, chosen ? 14 + (1 - reveal) * 3 : 10, 0, 7);
+        ctx.stroke();
+        ctx.restore();
+      }
+      let size = chosen
+        ? 14
+        : Math.min(
+            13,
+            (items.length <= 10
+              ? 11
+              : items.length <= 50
+                ? 10
+                : w < 550
+                  ? 3.2
+                  : 5) * Math.sqrt(z),
+          );
+      size *= perspective;
+      data.push((2 * x) / w - 1, 1 - (2 * y) / h, size * dpr, alpha, ...rgb);
+      if (!paint) {
+        ctx.fillStyle =
+          "rgb(" + rgb.map((v) => Math.round(v * 255)).join(",") + ")";
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(x, y, size * 0.42, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      if (chosen) {
+        ctx.strokeStyle = ink;
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, 7);
+        ctx.stroke();
+      }
+      if (
+        chosen ||
+        connected.has(d) ||
+        (!active &&
+          (highlights.has(d) ||
+            level === 3 ||
+            items.length < 9 ||
+            (level === 2 && labels.length < (w < 550 ? 5 : 14))))
+      )
+        labels.push(p);
+    }
+    const distance = (extent * 5) / z;
+    paint?.(
+      data,
+      lines,
+      prefs.plane === "Off"
+        ? null
+        : {
+            view: [w / 2 + dx, h / 2 - dy, dpr, base * extent * 5],
+            lens: [
+              angle,
+              pitch,
+              distance,
+              extent / 6 / Math.pow(5, Math.floor(Math.log(z) / Math.log(5))),
+            ],
+            lod: [
+              Math.log(z) / Math.log(5) - Math.floor(Math.log(z) / Math.log(5)),
+              prefs.axes === "Off" ? 0 : 1.95,
+              0,
+              0,
+            ],
+            pivot: [
+              ...camera.slice(3),
+              (Number(prefs.opacity ?? 6) / 100) *
+                (1 - mix) *
+                (0.78 + 2.6 * fade),
+            ],
+            tint: light ? [0, 0, 0] : [1, 1, 1],
+          },
+    );
+    if (level < 3 && !focus && !timeline && !highlights.size) {
+      let visible = new Map(points.map((p) => [p.d, p]));
+      let seen = new Set();
+      for (let { group, key, count } of clusters) {
+        if (w < 550 && items.length > 100 && seen.size >= 4) break;
+        if (seen.has(key)) continue;
+        const members = group
+          .map((d) => visible.get(d))
+          .filter((p) => p && p.x > 0 && p.x < w && p.y > 0 && p.y < h);
+        if (members.length < 2 || count < 2) continue;
+        seen.add(key);
+        const anchor = members[Math.floor(members.length / 2)];
+        labels.unshift({
+          ...anchor,
+          caption: key.split(" · ")[1],
+        });
+      }
+    }
+    let used = (level === 1 && !focus ? [] : points)
+      .filter((p) => p.x >= 0 && p.y >= 0 && p.x < w && p.y < h)
+      .map((p) => ({ x: p.x, y: p.y + 4, width: 14 }));
+    for (let p of labels.sort(
+      (a, b) =>
+        Number(b.d === hover || b.d === active) -
+        Number(a.d === hover || a.d === active),
+    )) {
+      ctx.fillStyle = p.caption ? (light ? "#505050" : "#c5c5c2") : ink;
+      ctx.font = p.caption
+        ? "500 14px system-ui"
+        : p.d === active
+          ? "560 15px system-ui"
+          : "13px system-ui";
+      if (!p.caption && p.d !== active && p.d !== hover)
+        ctx.fillStyle = light ? "#4c4944" : "#c7c3bd";
+      let s = p.caption
+        ? p.caption[0].toUpperCase() + p.caption.slice(1)
+        : title(p.d);
+      if (s.length > 30) s = s.slice(0, 29) + "…";
+      let width = ctx.measureText(s).width + 12,
+        x = p.x,
+        y = p.y + (p.d === active ? 35 : 29);
+      if (p.caption || connected.has(p.d)) {
+        const offsets = [29, -23, 48, -44];
+        y =
+          offsets
+            .map((o) => p.y + o)
+            .find(
+              (v) =>
+                v > 85 &&
+                v < h - 70 &&
+                !used.some(
+                  (q) =>
+                    Math.abs(q.x - x) < (q.width + width) / 2 &&
+                    Math.abs(q.y - v) < 22,
+                ),
+            ) ?? y;
+      }
+      if (p.d === active || p.d === hover) {
+        ctx.fillStyle = ink;
+        ctx.fillText(
+          s,
+          Math.max(width / 2, Math.min(w - width / 2, x)),
+          Math.min(h - 55, y),
+        );
+        used.push({ x, y, width });
+        continue;
+      }
+      if (
+        y > h - 70 ||
+        y < 80 ||
+        x < width / 2 ||
+        x > w - width / 2 ||
+        used.some(
+          (q) =>
+            Math.abs(q.x - x) < (q.width + width) / 2 && Math.abs(q.y - y) < 24,
+        )
+      )
+        continue;
+      if (p.caption) {
+        ctx.strokeStyle = light ? "#fafaf9" : "#090909";
+        ctx.lineWidth = 4;
+        ctx.lineJoin = "round";
+        ctx.strokeText(s, x, y);
+        ctx.lineWidth = 1;
+      }
+      ctx.globalAlpha = active ? (connected.has(p.d) ? reveal : 0.38) : 1;
+      ctx.fillText(s, x, y);
+      ctx.globalAlpha = 1;
+      used.push({ x, y, width });
+    }
+    ctx.globalAlpha = 1;
+    if (edge && active && !flight) {
+      const caption = edge.n.manual
+        ? "Confirmed connection"
+        : edge.n.shared[0] || "Description similarity";
+      ctx.font = "13px system-ui";
+      let width = Math.min(w - 20, ctx.measureText(caption).width + 26),
+        x = Math.max(width / 2 + 8, Math.min(w - width / 2 - 8, edge.x)),
+        y = edge.y - 30;
+      ctx.fillStyle = light ? "#ffffff" : "#222";
+      ctx.fillRect(x - width / 2, y - 17, width, 32);
+      ctx.fillStyle = ink;
+      ctx.fillText(caption, x, y + 4, width - 12);
+    }
+    if (timeline && items.length) {
+      if (w > 520 && items.length > 1) {
+        const months = [
+          ...new Set(items.map((d) => d.date.slice(0, 7))),
+        ].reverse();
+        const a = Date.parse(items.at(-1).date),
+          b = Date.parse(items[0].date);
+        let edge = -100;
+        ctx.strokeStyle = ink;
+        ctx.globalAlpha = 0.55;
+        for (const month of months) {
+          const x =
+            w / 2 +
+            dx +
+            ((Date.parse(month + "-01") - a) / (b - a || 1) - 0.5) *
+              w *
+              0.76 *
+              z;
+          if (x < edge + 70 || x > w - 40) continue;
+          edge = x;
+          ctx.fillText(month, x, h * 0.75);
+          ctx.beginPath();
+          ctx.moveTo(x, h * 0.75 - 26);
+          ctx.lineTo(x, h * 0.75 - 17);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = ink;
+      ctx.fillText(
+        items.at(-1).date === items[0].date
+          ? items[0].date
+          : items.at(-1).date + "   —   " + items[0].date,
+        w / 2,
+        h * 0.8,
+      );
+    }
+    if (
+      (active && (leaving || reveal < 1)) ||
+      angle !== yawGoal ||
+      pitch !== pitchGoal ||
+      fade ||
+      mix !== Number(timeline) ||
+      camera.some((v, i) => v !== goal[i])
+    )
+      schedule();
+  }
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(draw);
+  }
+  function center() {
+    if (!active) return;
+    const sheet = document.querySelector("#reader").getBoundingClientRect();
+    const mobile = sheet.width > w * 0.8;
+    const radius =
+      links
+        .map((n) => Math.hypot(...n.x.xyz.map((v, i) => v - active.xyz[i])))
+        .sort((a, b) => a - b)[2] || extent * 0.55;
+    let z = timeline
+      ? 1.55
+      : Math.max(
+          1.28,
+          Math.min(
+            5,
+            (Math.min(
+              mobile ? w : w - sheet.width,
+              mobile ? h - sheet.height : h,
+            ) *
+              0.44) /
+              (radius * base),
+          ),
+        );
+    const [x, y] = timeline ? location(active, items.indexOf(active)) : [0, 0];
+    goal = [
+      -x * z + (mobile ? 0 : sheet.width * (sheet.left > w / 2 ? -0.5 : 0.5)),
+      -y * z - (mobile ? sheet.height * 0.5 - 32 : 0),
+      z,
+      ...(timeline ? [0, 0, 0] : active.xyz),
+    ];
+    const travel =
+      Math.hypot(...goal.slice(3).map((v, i) => v - camera[i + 3])) / extent;
+    flight = {
+      from: [...camera],
+      start: performance.now(),
+      ms: Math.min(
+        1350,
+        340 + travel * 420 + Math.abs(Math.log(z / camera[2])) * 175,
+      ),
+    };
+  }
+  function stopFlight() {
+    previewOrigin = null;
+    if (flight) {
+      flight = null;
+      goal = [...camera];
+    }
+  }
+  function resize() {
+    w = overlay.clientWidth;
+    h = overlay.clientHeight;
+    dpr = Math.min(2, devicePixelRatio);
+    base = (Math.min(w, h) * (w < 600 ? 0.415 : 0.445)) / extent;
+    for (let c of [canvas, overlay]) {
+      c.width = w * dpr;
+      c.height = h * dpr;
+    }
+    center();
+    schedule();
+  }
+  const hit = (e) => {
+    let min = 23,
+      result;
+    for (const p of points) {
+      let n = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+      if (n < min) {
+        min = n;
+        result = p.d;
+      }
+    }
+    return result;
+  };
+  function zoom(f, x = w / 2, y = h / 2) {
+    stopFlight();
+    let z = Math.max(0.2, Math.min(30, goal[2] * f)),
+      k = z / goal[2];
+    goal = [
+      goal[0] * k + (x - w / 2) * (1 - k),
+      goal[1] * k + (y - h / 2) * (1 - k),
+      z,
+      ...goal.slice(3),
+    ];
+    schedule();
+  }
+  const pointers = new Map();
+  const trail = [];
+  let wheelTime = 0;
+  function remember() {
+    if (active) return;
+    trail.push({ goal: [...goal], yawGoal, pitchGoal });
+    if (trail.length > 40) trail.shift();
+    document.querySelector("#previous").hidden = false;
+  }
+  let moved = false;
+  overlay.onwheel = (e) => {
+    e.preventDefault();
+    if (!wheelTime || performance.now() - wheelTime > 300) remember();
+    wheelTime = performance.now();
+    zoom(Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY);
+  };
+  overlay.onpointerdown = (e) => {
+    stopFlight();
+    hover = null;
+    if (!active) links = [];
+    overlay.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, e);
+    moved = pointers.size > 1;
+  };
+  function edgeHit(e) {
+    for (const { a, b, n } of segments) {
+      let dx = b.x - a.x,
+        dy = b.y - a.y,
+        x = e.clientX - a.x,
+        y = e.clientY - a.y,
+        k = (dx * x + dy * y) / (dx * dx + dy * dy);
+      if (k > 0 && k < 1 && Math.hypot(x - k * dx, y - k * dy) < 8)
+        return { n, x: e.clientX, y: e.clientY };
+    }
+  }
+  overlay.onpointermove = (e) => {
+    let prev = pointers.get(e.pointerId);
+    if (!prev) {
+      let d = hit(e);
+      const prior = edge;
+      edge = !d && active ? edgeHit(e) : null;
+      if (edge || prior) {
+        schedule();
+        overlay.style.cursor = edge ? "pointer" : "grab";
+      }
+      if (d !== hover) {
+        hover = d;
+        if (!active) links = d ? related(d) : [];
+        overlay.style.cursor = d ? "pointer" : "grab";
+        schedule();
+      }
+      return;
+    }
+    const other = [...pointers.values()].find(
+      (p) => p.pointerId !== e.pointerId,
+    );
+    if (other) {
+      const dist = (p) =>
+        Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY);
+      zoom(dist(e) / Math.max(1, dist(prev)));
+    } else {
+      let x = e.clientX - prev.clientX,
+        y = e.clientY - prev.clientY;
+      if (!moved && Math.hypot(x, y) < 4) return;
+      if (!moved) remember();
+      moved = true;
+      if (!e.shiftKey && !timeline) {
+        yawGoal += x * 0.007;
+        pitchGoal = Math.max(-1.45, Math.min(1.45, pitchGoal + y * 0.006));
+        fade = 1;
+      } else {
+        goal[0] += x;
+        goal[1] += y;
+      }
+      schedule();
+    }
+    pointers.set(e.pointerId, e);
+  };
+  overlay.onpointerup = (e) => {
+    pointers.delete(e.pointerId);
+    let d = hit(e);
+    if (!moved && d) pick(d);
+    else if (!moved && active) {
+      const hit = edgeHit(e);
+      if (hit) review(hit.n.x);
+    }
+  };
+  overlay.onpointercancel = (e) => pointers.delete(e.pointerId);
+  overlay.onpointerleave = () => {
+    edge = null;
+    hover = null;
+    schedule();
+  };
+  overlay.onkeydown = (e) => {
+    let i = items.indexOf(active);
+    if (["[", "]"].includes(e.key) && items.length)
+      pick(items[(i + (e.key === "]" ? 1 : -1) + items.length) % items.length]);
+    if (e.key === "+" || e.key === "=") zoom(1.3);
+    if (e.key === "-") zoom(0.77);
+    if (e.key.startsWith("Arrow") && e.shiftKey) {
+      e.preventDefault();
+      yawGoal += 0.16 * ((e.key === "ArrowRight") - (e.key === "ArrowLeft"));
+      pitchGoal += 0.12 * ((e.key === "ArrowDown") - (e.key === "ArrowUp"));
+      fade = 1;
+      schedule();
+      return;
+    }
+    if (e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      goal[0] += 40 * ((e.key === "ArrowRight") - (e.key === "ArrowLeft"));
+      goal[1] += 40 * ((e.key === "ArrowDown") - (e.key === "ArrowUp"));
+      schedule();
+    }
+  };
+  window.addEventListener("resize", resize);
+  resize();
+  return {
+    zoom(f) {
+      remember();
+      zoom(f);
+    },
+    back() {
+      stopFlight();
+      if (trail.length) ({ goal, yawGoal, pitchGoal } = trail.pop());
+      document.querySelector("#previous").hidden = !trail.length;
+      schedule();
+    },
+    select(d) {
+      if (!active || leaving)
+        history.push({ goal: [...goal], yawGoal, pitchGoal });
+      hover = null;
+      leaving = false;
+      reveal = 0;
+      active = d;
+      links = related(d);
+      center();
+      schedule();
+    },
+    close() {
+      stopFlight();
+      leaving = true;
+      edge = null;
+      hover = null;
+      if (history.length) {
+        ({ goal, yawGoal, pitchGoal } = history.pop());
+        flight = { from: [...camera], start: performance.now(), ms: 540 };
+      }
+      schedule();
+    },
+    preview(d) {
+      if (active || timeline) return;
+      previewOrigin ??= [...camera];
+      goal = [0, 0, Math.max(1.35, camera[2]), ...d.xyz];
+      flight = { from: [...camera], ms: 430, start: performance.now() };
+      schedule();
+    },
+    cancelPreview() {
+      if (previewOrigin) {
+        flight = null;
+        goal = previewOrigin;
+        previewOrigin = null;
+        schedule();
+      }
+    },
+    highlight(ds) {
+      highlights = new Set(ds);
+      schedule();
+    },
+    filter(ds) {
+      items = ds;
+      schedule();
+    },
+    fit() {
+      stopFlight();
+      yawGoal = -0.36;
+      pitchGoal = 0.39;
+      goal = [0, 0, 1, 0, 0, 0];
+      schedule();
+    },
+    toggle() {
+      timeline = !timeline;
+      this.fit();
+      return timeline;
+    },
+    dispose() {
+      window.removeEventListener("resize", resize);
+      cancelAnimationFrame(frame);
+    },
+  };
+}

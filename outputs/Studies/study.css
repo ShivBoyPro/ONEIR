@@ -1,0 +1,911 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color-scheme: dark;
+  --ink: #ededea;
+  --dim: #a3a3a0;
+  --muted: #858582;
+  --bg: #141414;
+  --map: #090909;
+  --panel: #1b1b1b;
+  --selected: #303030;
+  --hover: #ffffff0d;
+  --line: #ffffff15;
+  --focus: #a6bff3;
+  --index: clamp(310px, 24vw, 410px);
+  font:
+    14px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  overflow: hidden;
+  letter-spacing: -0.01em;
+}
+body.light {
+  color-scheme: light;
+  --ink: #181818;
+  --dim: #585856;
+  --muted: #686865;
+  --bg: #fff;
+  --panel: #f6f6f5;
+  --map: #fafaf9;
+  --selected: #e2e2e0;
+  --hover: #00000009;
+  --line: #00000017;
+  --focus: #315caa;
+}
+main {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+}
+.space {
+  background: var(--map);
+}
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+}
+button,
+.search,
+nav,
+header,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+button {
+  font-weight: 500;
+  cursor: pointer;
+  min-height: 34px;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--dim);
+  transition:
+    background 0.14s,
+    color 0.14s,
+    transform 0.14s;
+}
+button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+button:active {
+  transform: scale(0.975);
+}
+button[aria-current="true"] {
+  color: var(--ink);
+  background: var(--selected);
+}
+button:focus-visible,
+.search:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[hidden] {
+  display: none !important;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+#touch {
+  cursor: grab;
+}
+nav,
+.demo,
+.tools,
+#index,
+#reader {
+  position: absolute;
+  z-index: 2;
+}
+nav {
+  left: 22px;
+  top: 20px;
+  gap: 4px;
+}
+.brand {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+  color: var(--ink);
+  margin-right: 7px;
+}
+.demo {
+  bottom: 18px;
+  left: 22px;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.tools {
+  bottom: 20px;
+  right: 24px;
+  gap: 1px;
+}
+.tools button {
+  padding: 8px;
+}
+.tools,
+#index.query,
+#reader,
+dialog,
+.B nav {
+  box-shadow:
+    0 6px 24px #0001,
+    0 1px 4px #0001;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 11px;
+}
+.tools {
+  padding: 3px;
+}
+#reader {
+  top: 84px;
+  left: 24px;
+  bottom: 76px;
+  width: clamp(360px, 30vw, 490px);
+  overflow: auto;
+  z-index: 3;
+  overscroll-behavior: contain;
+}
+#reader header {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 13px;
+}
+header span {
+  margin-right: auto;
+}
+article {
+  padding: 32px;
+  max-width: 740px;
+  margin: auto;
+}
+article time,
+small,
+dt {
+  font-size: 13px;
+  color: var(--dim);
+  display: block;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+h1 {
+  font-weight: 580;
+  font-size: clamp(25px, 2vw, 34px);
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+  margin: 10px 0 24px;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 580;
+  letter-spacing: -0.025em;
+}
+h3 {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--dim);
+  margin: 22px 0 7px;
+}
+article p {
+  font-size: 17px;
+  line-height: 1.72;
+  white-space: pre-line;
+  text-wrap: pretty;
+  margin-bottom: 20px;
+}
+article > button:not(.relation) {
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink);
+}
+article dl {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 10px;
+  padding: 24px 0;
+  margin-top: 30px;
+  border-block: 1px solid var(--line);
+}
+.relation {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  color: inherit;
+  padding: 10px 0;
+}
+.relation small {
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+#index {
+  right: 24px;
+  top: 20px;
+  width: 254px;
+  transition: width 0.21s ease-out;
+}
+#index header,
+#index #list {
+  display: none;
+}
+#index.query {
+  width: 340px;
+  max-height: 65vh;
+  display: flex;
+  flex-direction: column;
+}
+#index.query #list {
+  display: block;
+}
+.search {
+  height: 36px;
+  padding: 0 10px;
+  background: var(--hover);
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  flex: none;
+}
+.search svg {
+  width: 16px;
+}
+input {
+  outline: 0;
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+}
+input::placeholder {
+  color: var(--dim);
+}
+#list {
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  padding: 0 10px 22px;
+  overscroll-behavior: contain;
+}
+#list h3,
+#list p {
+  padding: 0 11px;
+}
+.entry {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  text-align: left;
+  width: 100%;
+  padding: 12px 10px;
+  gap: 8px;
+  color: var(--ink);
+}
+.entry time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  color: var(--dim);
+  padding-top: 1px;
+}
+.entry b {
+  font-weight: 540;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.entry small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 400;
+  line-height: 1.5;
+  margin-top: 5px;
+}
+.workspace {
+  position: absolute;
+  inset: 76px 0 0;
+  display: grid;
+  grid-template-columns: var(--index) 1fr;
+  border-top: 1px solid var(--line);
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding-top: 16px;
+}
+aside header {
+  padding: 0 18px 13px;
+  justify-content: space-between;
+}
+aside header button {
+  font-size: 12px;
+}
+aside .search {
+  margin: 0 18px 9px;
+}
+#paper {
+  min-width: 0;
+  overflow: auto;
+}
+#paper header {
+  padding: 12px 24px;
+  color: var(--dim);
+  font-size: 13px;
+}
+#paper header button:first-child {
+  display: none;
+}
+#paper header span {
+  margin: 0 0 0 auto;
+}
+#paper article {
+  padding: clamp(30px, 6vh, 86px) 42px;
+}
+#paper article p {
+  font-size: 18px;
+  line-height: 1.8;
+}
+.library .demo {
+  left: auto;
+  right: 20px;
+  top: 20px;
+  bottom: auto;
+}
+.A {
+  --rail: 86px;
+}
+.A nav {
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  flex-direction: column;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  padding-top: 16px;
+  gap: 9px;
+}
+.A nav button {
+  flex-direction: column;
+  font-size: 11px;
+  gap: 5px;
+  width: 65px;
+  padding: 10px;
+}
+.A nav svg {
+  height: 20px;
+  width: 20px;
+}
+.A .brand {
+  margin: 0 0 25px;
+}
+.A nav button:last-child {
+  margin: auto 0 17px;
+}
+.A #reader {
+  left: calc(var(--rail) + 18px);
+  top: 18px;
+  bottom: 18px;
+}
+.A .workspace {
+  inset: 0 0 0 var(--rail);
+  border: 0;
+}
+.A .demo {
+  left: calc(var(--rail) + 14px);
+}
+.A.library .demo {
+  display: none;
+}
+.A #index:not(.query) {
+  width: 220px;
+}
+.B nav {
+  top: auto;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  gap: 3px;
+}
+.B nav .brand {
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+}
+.B #index {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 310px;
+}
+.B #index:focus-within {
+  width: 400px;
+}
+.B #reader {
+  inset: 0 0 0 auto;
+  border-radius: 0;
+  width: clamp(380px, 31vw, 540px);
+}
+.B #reader article {
+  padding: 46px 36px;
+}
+.B .workspace {
+  inset: 0;
+  grid-template-columns: clamp(240px, 20vw, 320px) 1fr;
+  border: 0;
+}
+.B.library #list button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 10px 14px;
+}
+.B.library #list {
+  padding-top: 12px;
+}
+.B.library .demo {
+  top: auto;
+  bottom: 28px;
+  right: 25px;
+}
+.B .book {
+  max-width: 720px;
+  margin: auto;
+  padding: 9vh 40px 150px;
+}
+.B .book h2 {
+  font-size: 34px;
+  letter-spacing: -0.04em;
+  padding-bottom: 32px;
+}
+.B .book article {
+  border-top: 1px solid var(--line);
+  padding: 38px 0 !important;
+  scroll-margin-top: 30px;
+}
+.B .book h1 {
+  font-size: 23px;
+}
+.B .book article:first-of-type {
+  scroll-margin-top: 160px;
+}
+.C.space canvas {
+  width: calc(100% - var(--index));
+}
+.C #index {
+  inset: 0 0 0 auto;
+  width: var(--index);
+  max-height: none;
+  display: flex;
+  background: var(--bg);
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  padding-top: 22px;
+  flex-direction: column;
+}
+.C #index #list {
+  display: block;
+}
+.C #index header {
+  display: flex;
+}
+.C #index .search {
+  margin-inline: 17px;
+}
+.C .tools {
+  right: calc(var(--index) + 24px);
+}
+.C .workspace {
+  grid-template-columns: 1fr var(--index);
+}
+.C .workspace aside {
+  grid-column: 2;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+.C #paper {
+  grid-column: 1;
+  grid-row: 1;
+  background: var(--panel);
+}
+.C #paper article {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 0 52px;
+  max-width: 1024px;
+}
+.C #paper article > * {
+  grid-column: 1;
+}
+.C #paper article dl {
+  grid-column: 2;
+  grid-row: 2/5;
+  display: block;
+  border: 0;
+  margin: 0;
+  border-left: 1px solid var(--line);
+  padding: 0 0 0 24px;
+}
+.C #paper article dd {
+  margin: 3px 0 21px;
+}
+.C #paper article > button:not(.relation) {
+  justify-self: start;
+}
+dialog {
+  color: inherit;
+  min-width: min(320px, 90vw);
+  padding: 16px;
+}
+dialog::backdrop {
+  background: #0005;
+}
+dialog header {
+  justify-content: space-between;
+  margin: 0 0 14px 9px;
+}
+dialog > button {
+  width: 100%;
+  justify-content: flex-start;
+}
+dialog small {
+  margin: 15px 10px 5px;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+::view-transition-group(root) {
+  animation-duration: 0.17s;
+}
+@media (max-width: 1100px) {
+  .C #paper article {
+    display: block;
+  }
+  .C #paper article dl {
+    border: 0;
+    padding: 0;
+    margin-top: 32px;
+  }
+  .B.library .demo {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  body {
+    font-size: 14px;
+  }
+  button {
+    min-height: 41px;
+  }
+  main {
+    padding-top: env(safe-area-inset-top);
+  }
+  .A nav,
+  .C nav,
+  .B nav {
+    width: 100%;
+    inset: 0 0 auto;
+    min-height: 58px;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 5px 9px;
+    background: var(--bg);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    gap: 0;
+    transform: none;
+    border-radius: 0;
+  }
+  .A nav button,
+  .A nav button:last-child,
+  nav button {
+    margin: 0;
+    padding: 7px;
+    width: auto;
+    flex-direction: row;
+    font-size: 13px;
+  }
+  .B nav {
+    top: auto;
+    bottom: 0;
+    border-top: 1px solid var(--line);
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  nav .brand,
+  .A nav .brand {
+    margin: 0;
+    font-size: 11px;
+  }
+  .C.space canvas {
+    width: 100%;
+  }
+  .A #index,
+  .B #index,
+  .C #index,
+  .A #index:not(.query),
+  .B #index:focus-within {
+    inset: 69px 14px auto;
+    width: auto;
+    transform: none;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .B #index {
+    top: 14px;
+  }
+  .C #index header,
+  .C #index:not(.query) #list {
+    display: none;
+  }
+  .C #index .search {
+    margin: 0;
+  }
+  #index.query #list {
+    background: var(--panel);
+    border-radius: 8px;
+    max-height: 50dvh;
+  }
+  input {
+    font-size: 16px;
+  }
+  .A .demo,
+  .demo {
+    bottom: 10px;
+    left: 4px;
+    font-size: 10px;
+  }
+  .tools,
+  .C .tools {
+    bottom: 12px;
+    right: 10px;
+    padding: 0;
+  }
+  .tools button {
+    padding: 7px;
+  }
+  .B .tools,
+  .B .demo {
+    bottom: 82px;
+  }
+  #reader,
+  .A #reader,
+  .B #reader {
+    inset: auto 0 0;
+    width: 100%;
+    height: 52dvh;
+    border-radius: 16px 16px 0 0;
+  }
+  #reader article,
+  .B #reader article,
+  #paper article {
+    padding: 24px 22px;
+  }
+  #reader header {
+    padding: 5px 10px;
+  }
+  .workspace,
+  .A .workspace,
+  .B .workspace,
+  .C .workspace {
+    inset: 58px 0 0;
+    display: flex;
+  }
+  .B .workspace {
+    inset: 0 0 66px;
+  }
+  .workspace aside,
+  #paper {
+    width: 100%;
+  }
+  .library .demo,
+  .reading aside,
+  .workspace #paper {
+    display: none;
+  }
+  .reading .workspace aside {
+    display: none;
+  }
+  .reading .workspace #paper {
+    display: block;
+  }
+  #paper header button:first-child {
+    display: flex;
+  }
+  #paper header {
+    padding: 6px 12px;
+  }
+  #paper article p {
+    font-size: 17px;
+  }
+  .B.library #list button {
+    display: grid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+  ::view-transition-group(root) {
+    animation: none;
+  }
+}
+body {
+  height: 100dvh;
+}
+.space:not(.C) #index:not(.query) {
+  padding: 0;
+  background: none;
+  border: none;
+}
+#index.query {
+  padding-top: 0;
+}
+.B.space:has(#reader:not([hidden])) .tools {
+  right: calc(clamp(380px, 31vw, 540px) + 16px);
+}
+@media (max-width: 760px) {
+  .space.C #index.query {
+    max-height: 58dvh;
+  }
+  .B.space:has(#reader:not([hidden])) .tools {
+    display: none;
+  }
+  .C #index {
+    max-height: 64dvh;
+  }
+  .reading .workspace aside {
+    display: none !important;
+  }
+}
+@media (min-width: 761px) {
+  .B.space:has(#reader:not([hidden])) .tools {
+    bottom: auto;
+    top: 20px;
+    left: 20px;
+    right: auto;
+  }
+  .B.space:has(#reader:not([hidden])) nav {
+    left: calc((100% - clamp(380px, 31vw, 540px)) / 2);
+  }
+  .B.space:has(#reader:not([hidden])) #index {
+    left: auto;
+    transform: none;
+    right: calc(clamp(380px, 31vw, 540px) + 20px);
+    width: min(290px, 26vw);
+  }
+  .B.space:has(#reader:not([hidden])) .demo {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .space:has(#reader:not([hidden])) #index {
+    display: none;
+  }
+  .C #index:not(.query) #list {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 6px;
+    overflow-x: auto;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    gap: 2px;
+    scroll-snap-type: x proximity;
+  }
+  .C #index:not(.query) #list h3 {
+    display: none;
+  }
+  .C #index:not(.query) .entry {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-start;
+    width: 180px;
+    padding: 6px 10px;
+    scroll-snap-align: start;
+  }
+  .C #index:not(.query) .entry div {
+    max-width: 100%;
+  }
+  .C.space .tools,
+  .C.space .demo {
+    bottom: 82px;
+  }
+  .B .workspace {
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .B .workspace aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 0 3px;
+  }
+  .B .workspace header {
+    grid-column: 1/3;
+    padding-bottom: 8px;
+  }
+  .B .workspace #list {
+    padding: 0 14px 0 0;
+  }
+  .B .workspace select {
+    width: 100%;
+    height: 36px;
+    font: inherit;
+    padding: 0 4px;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  .B .workspace #paper {
+    display: block;
+  }
+  .B .book {
+    padding: 0 20px 60px;
+  }
+  .B .book h2 {
+    display: none;
+  }
+  .B .book article {
+    padding: 28px 0 !important;
+  }
+  .B .book h1 {
+    font-size: 22px;
+  }
+  .B #paper article p {
+    font-size: 16px;
+    line-height: 1.67;
+  }
+}

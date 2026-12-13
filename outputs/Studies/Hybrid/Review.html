@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ONEIR · Hybrid review</title>
+  <style>
+    body {
+      margin: 0;
+      background: #171715;
+      color: #f2efe9;
+      font: 15px/1.5 system-ui;
+    }
+    header,
+    section {
+      margin: auto;
+      width: min(96%, 1920px);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 20px 0;
+    }
+    h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      margin: 0 auto 0 0;
+    }
+    a {
+      color: inherit;
+      text-underline-offset: 4px;
+    }
+    select {
+      color: inherit;
+      background: #282823;
+      padding: 9px;
+      font: inherit;
+      border: 1px solid #ffffff20;
+      border-radius: 8px;
+      max-width: 100%;
+    }
+    figure {
+      margin: 0 0 40px;
+    }
+    figcaption {
+      padding: 15px 0 9px;
+      color: #c6c4bf;
+    }
+    img {
+      max-width: 100%;
+      display: block;
+      margin: auto;
+      cursor: zoom-in;
+    }
+    small {
+      display: block;
+      color: #aeaaa4;
+    }
+  </style>
+  <header>
+    <h1>ONEIR　 /　Hybrid review</h1>
+    <a href="Walkthrough.mp4">Watch the recording</a
+    ><a id="live" href="../site/hybrid.html">Try the study</a
+    ><select aria-label="Capture set">
+      <option value="1440-30-dark">1440 × 900 · 30 dreams · Dark</option>
+      <option value="1920-1000-dark">1920 × 1080 · 1,000 dreams · Dark</option>
+      <option value="1440-30-light">1440 × 900 · 30 dreams · Light</option>
+      <option value="390-1000-dark">390 × 844 · 1,000 dreams · Phone</option>
+    </select>
+  </header>
+  <section>
+    <small
+      >Open any image to inspect it at its original resolution. All records are
+      fictional.</small
+    >
+    <main></main>
+  </section>
+  <script>
+    const select = document.querySelector("select");
+    select.onchange = () => {
+      const [w, n, t] = select.value.split("-");
+      document.getElementById("live").href =
+        "../site/hybrid.html?size=" + n + "&theme=" + t;
+      document.querySelector("main").innerHTML = Object.entries({
+        map: "Explore",
+        reader: "Selected dream",
+        ...(w === "390" ? { list: "Journal list" } : {}),
+        journal: "Journal",
+        index: "Optional index",
+        search: "Search",
+      })
+        .map(([key, text]) => {
+          const src = "Captures/" + select.value + "-" + key + ".png";
+          return (
+            "<figure><figcaption>" +
+            text +
+            '</figcaption><a href="' +
+            src +
+            '"><img src="' +
+            src +
+            '" alt="' +
+            text +
+            '"></a></figure>'
+          );
+        })
+        .join("");
+    };
+    select.onchange();
+  </script>
+</html>
