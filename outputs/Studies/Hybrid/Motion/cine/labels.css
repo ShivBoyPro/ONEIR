@@ -1,0 +1,12 @@
+#world-labels { --ink:#f2f2f0; }
+#world-labels { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.world-label { position: absolute; left: 0; top: 0; height: 24px; padding: 2px 4px; border: 0; color: #dedede; background: transparent; font: 400 10px 'Eurostile', sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; cursor: zoom-in; will-change: transform; }
+.world-label.major { color: var(--ink); font-size: 10px; font-weight: 400; }
+.world-label:hover, .world-label:focus-visible { background: var(--canvas); color: white; text-decoration: underline; text-underline-offset: 3px; }
+.world-label{font-size:10px!important;font-weight:400!important;height:23px;background:#000000;padding:3px 6px;border:1px solid #393939}
+.world-label.major{font-size:10px!important;font-weight:400!important}
+.world-label:hover{border-color:#ff5500;background:#000000}
+.world-label,.world-label.major{background:#000b;color:#15171b;border:1px solid #6b756055}
+.world-label:hover{color:#fff;border-color:#555d68}
+.world-label,.world-label.major{color:#f2f5fb;background:#0b111cc9}
+.world-label:hover{border-color:#c4d6ef}

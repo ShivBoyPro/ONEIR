@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@radix-ui/react-label": "2.1.2",
+    "@radix-ui/react-scroll-area": "1.1.0",
+    "@radix-ui/react-slot": "1.1.2",
+    "@tailwindcss/node": "4.0.0",
+    "@tailwindcss/oxide": "4.0.0",
+    "@tailwindcss/postcss": "4.0.0",
+    "@tailwindcss/typography": "0.5.16",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "esbuild": "0.23.1",
+    "lucide-react": "0.400.0",
+    "motion": "11.12.0",
+    "postcss": "8.5.23",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-use-measure": "2.1.1",
+    "tailwind-merge": "2.6.0",
+    "tailwindcss": "4.0.0",
+    "tailwindcss-animate": "1.0.7"
+  }
+}
