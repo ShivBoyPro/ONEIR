@@ -929,3 +929,403 @@ hr {
     width: 175px;
   }
 }
+nav [data-action="record"],
+#write footer button,
+#question button {
+  background: var(--fg);
+  color: var(--sky);
+  padding-inline: 16px;
+}
+nav [data-action="record"]:hover,
+#write footer button:hover,
+#question button:hover {
+  opacity: 0.88;
+}
+.entries h3 {
+  position: sticky;
+  top: 0;
+  background: var(--ledge);
+  z-index: 1;
+  padding-block: 12px;
+  margin-block: 0;
+}
+.entry {
+  scroll-margin-top: 48px;
+}
+.entry[aria-current="true"] b {
+  color: var(--fg);
+  font-weight: 650;
+}
+.wide .prose {
+  font-size: 20px;
+  line-height: 1.8;
+}
+.plain .endmark {
+  display: none;
+}
+#results .result {
+  width: 100%;
+  align-items: start;
+  text-align: left;
+  flex-direction: column;
+  padding: 14px 12px;
+  gap: 5px;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--line);
+}
+.result b {
+  color: var(--fg);
+  font-size: 14px;
+}
+.result span {
+  font-weight: 400;
+}
+dialog {
+  background: var(--sheet);
+  width: min(860px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+dialog:is(.menu, .settings, .archives) {
+  width: min(400px, 94vw);
+  padding: 10px 16px 20px;
+}
+dialog > header {
+  position: sticky;
+  top: 0;
+  background: var(--sheet);
+  z-index: 2;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+dialog:is(.menu, .settings, .archives) > header {
+  padding: 2px 0 10px;
+  margin-bottom: 8px;
+}
+dialog button {
+  min-height: 42px;
+  font-size: 14px;
+}
+dialog small {
+  display: block;
+  color: var(--soft);
+  line-height: 1.55;
+  font-size: 12px;
+}
+dialog :is(h1, h2, h3) {
+  color: var(--fg);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+dialog h1 {
+  font-size: 30px;
+  margin: 12px 0;
+}
+dialog h3 {
+  margin: 26px 0 8px;
+  font-size: 15px;
+}
+dialog p {
+  color: var(--soft);
+  line-height: 1.65;
+  font-size: 15px;
+  margin: 6px 0 18px;
+}
+dialog article,
+#write {
+  padding: clamp(18px, 4vw, 44px);
+  overflow-wrap: anywhere;
+}
+dialog select,
+dialog textarea {
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+  border: 0;
+}
+dialog select {
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 14px;
+}
+dialog :focus-visible {
+  outline: 2px solid var(--soft);
+  outline-offset: 2px;
+}
+dialog input {
+  min-width: 0;
+}
+dialog section button {
+  width: 100%;
+  justify-content: start;
+}
+dialog button[aria-current="true"] {
+  background: var(--sel);
+  color: var(--fg);
+}
+.split {
+  display: grid;
+  grid-template-columns: 225px 1fr;
+  height: min(65dvh, 600px);
+}
+.split > * {
+  overflow: auto;
+  min-width: 0;
+}
+.split section {
+  background: var(--ledge);
+  padding: 14px;
+  border-right: 1px solid var(--line);
+}
+#kind {
+  width: 100%;
+  margin-bottom: 12px;
+}
+#names small {
+  margin-left: auto;
+  padding: 0;
+}
+.tree {
+  display: flex;
+  align-items: center;
+  color: var(--soft);
+  font-size: 13px;
+  margin: 28px 0;
+}
+.tree b {
+  padding: 10px;
+  background: var(--sel);
+  border-radius: 8px;
+}
+.tree div {
+  border-left: 1px solid var(--edge);
+}
+.tree span {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+}
+.tree span:before,
+.tree b + div:before {
+  width: 18px;
+}
+.tree span:before,
+.tree b:after {
+  content: "";
+  height: 1px;
+  background: var(--edge);
+}
+.source {
+  display: grid;
+  grid-template-columns: 100px 1fr auto;
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 4px;
+}
+.source time {
+  font-size: 12px;
+}
+.source b {
+  color: var(--fg);
+  font-weight: 500;
+}
+.hist {
+  display: flex;
+  height: 175px;
+  border-bottom: 1px solid var(--edge);
+  margin: 12px 0 22px;
+}
+.hist button {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 1px;
+  flex-direction: column;
+  justify-content: end;
+}
+.hist i {
+  width: 80%;
+  max-width: 38px;
+  background: var(--low);
+  border-radius: 3px 3px 0 0;
+}
+.hist [aria-pressed="true"] i,
+.hist button:hover i {
+  background: var(--fg);
+}
+.hist small {
+  height: 26px;
+  padding: 0;
+  white-space: nowrap;
+  font-size: 11px;
+}
+#examples {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+#question,
+#write footer,
+.editbar,
+.settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#question {
+  padding: 8px;
+  border-bottom: 1px solid var(--edge);
+}
+#question input {
+  flex: 1;
+  font-size: 16px;
+}
+#answer p,
+#proof p {
+  white-space: pre-wrap;
+}
+.settings label {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.settings input {
+  appearance: none;
+  background: var(--edge);
+  width: 40px;
+  height: 24px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.settings input:before {
+  content: "";
+  display: block;
+  margin: 3px;
+  width: 18px;
+  height: 18px;
+  background: var(--fg);
+  border-radius: 50%;
+}
+.settings input:checked {
+  background: var(--fg);
+}
+.settings input:checked:before {
+  background: var(--sky);
+  transform: translateX(16px);
+}
+.editbar,
+#write footer {
+  color: var(--soft);
+  font-size: 13px;
+}
+#write [aria-label="Title"],
+#write textarea {
+  display: block;
+  width: 100%;
+  padding: 6px;
+}
+#write [aria-label="Title"] {
+  font-size: 27px;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  margin: 26px 0 10px;
+}
+#write textarea {
+  font-size: 18px;
+  line-height: 1.7;
+  min-height: 28dvh;
+  resize: vertical;
+}
+dialog details {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+dialog summary {
+  cursor: pointer;
+}
+#write label {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  text-transform: capitalize;
+  padding: 10px 0;
+  color: var(--soft);
+}
+#write label input {
+  border-bottom: 1px solid var(--line);
+  color: var(--fg);
+}
+@media (max-width: 950px) {
+  nav [data-action="record"] span {
+    display: none;
+  }
+  nav [data-action="record"] {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: 1fr;
+    grid-template-rows: 150px 1fr;
+    height: 75dvh;
+  }
+  .split section {
+    padding: 8px;
+  }
+  .source {
+    grid-template-columns: 72px 1fr auto;
+  }
+  #examples button {
+    text-align: left;
+  }
+  dialog input {
+    font-size: 16px;
+  }
+  .editbar span {
+    text-align: right;
+  }
+  .pages {
+    gap: 2px;
+  }
+}
+@media (max-width: 365px) {
+  .switch button {
+    width: 76px;
+  }
+  .switch button svg {
+    display: none;
+  }
+}
+.settings input {
+  flex: none;
+  margin: 0;
+}
+dialog input:focus-visible {
+  outline: 2px solid var(--soft) !important;
+}
+#write [aria-label="Title"] {
+  width: 100%;
+}
+#write .editbar input {
+  flex: none;
+  max-width: 50%;
+}
+@media (max-width: 420px) {
+  #paper [data-action="locate"] span {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 860px) {
+  .open:not(.journal) nav .switch button {
+    width: 88px;
+  }
+  .open:not(.journal) nav button {
+    padding-inline: 8px;
+  }
+}

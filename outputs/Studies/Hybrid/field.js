@@ -155,22 +155,126 @@ export function field({
     const scale = base / (1 - ratio);
     return [u * scale, (v * Math.sin(pitch) - y * Math.cos(pitch)) * scale];
   }
-  function location(d, i) {
+  // Chronological columns. Each mark remains the same record. Vertical slots
+  // pack records within a calendar interval, ordered from oldest to newest.
+  let inset = 0,
+    indexTarget = 0,
+    calendar,
+    calendarKey = "";
+  function calendarAt(scale) {
+    const day = 86400000,
+      lo = Date.parse(items.at(-1).date),
+      hi = Date.parse(items[0].date),
+      span = Math.max(1, (hi - lo) / day);
+    const step = (w * 0.8 * scale) / span;
+    const unit =
+      step >= 54 ? "day" : step >= 8 ? "week" : step >= 1.02 ? "month" : "year";
+    const key = [unit, w, h, items.length].join("-");
+    if (key === calendarKey) return calendar;
+    const groups = new Map(),
+      dates = new Map();
+    for (const d of [...items].reverse()) {
+      let t = Date.parse(d.date),
+        dt = new Date(t);
+      if (unit === "week") t -= ((dt.getUTCDay() + 6) % 7) * day;
+      if (unit === "month")
+        t = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), 1);
+      if (unit === "year") t = Date.UTC(dt.getUTCFullYear(), 0, 1);
+      if (!groups.has(t)) groups.set(t, []);
+      groups.get(t).push(d);
+    }
+    const max = Math.max(...Array.from(groups.values(), (g) => g.length));
+    const columns = Math.max(
+      1,
+      Math.ceil(max / Math.max(10, Math.floor((h * 0.38) / 11))),
+    );
+    const stride = Math.min(
+        13,
+        (h * 0.38) / Math.ceil(max / columns),
+        unit === "year"
+          ? (w * 0.68) / Math.max(1, groups.size - 1) / columns
+          : 13,
+        (w * 0.18) / columns,
+      ),
+      rows = Math.ceil(max / columns);
+    const baseY = Math.min(h * 0.67, h * 0.5 + ((rows - 1) * stride) / 2);
+    const start = [...groups.keys()][0],
+      end = [...groups.keys()].at(-1);
+    let ticks = [];
+    for (const [t, group] of groups) {
+      const x =
+        end === start ? 0 : ((t - start) / (end - start) - 0.5) * w * 0.8;
+      const label = new Date(t).toLocaleDateString("en-US", {
+        timeZone: "UTC",
+        ...(unit === "year"
+          ? { year: "numeric" }
+          : unit === "month"
+            ? { month: "short", year: "2-digit" }
+            : { month: "short", day: "numeric" }),
+      });
+      ticks.push({
+        x,
+        label,
+        count: group.length,
+        height: Math.ceil(group.length / columns) * stride,
+      });
+      group.forEach((d, i) =>
+        dates.set(d, {
+          x,
+          offset:
+            ((i % columns) - (Math.min(columns, group.length) - 1) / 2) *
+            stride,
+          y: baseY - h / 2 - Math.floor(i / columns) * stride,
+        }),
+      );
+    }
+    calendarKey = key;
+    return (calendar = { dates, ticks, unit, stride, baseY });
+  }
+  function location(d, i, z = camera[2]) {
     const xy = project(d.xyz);
-    if (!mix || !items.length) return xy;
-    const start = Date.parse(items.at(-1).date),
-      end = Date.parse(items[0].date);
-    const fraction =
-      end === start
-        ? items.length === 1
-          ? 0.5
-          : i / (items.length - 1)
-        : (Date.parse(d.date) - start) / (end - start);
+    if (!mix) return xy;
+    const p = calendarAt(z).dates.get(d);
     return [
-      xy[0] * (1 - mix) + (fraction - 0.5) * w * 0.76 * mix,
-      xy[1] * (1 - mix * 0.65),
+      xy[0] * (1 - mix) + (p.x + p.offset / z) * mix,
+      xy[1] * (1 - mix) + (p.y / z) * mix,
     ];
   }
+  function drawCalendar(dx, dy, z, ink) {
+    const { unit, ticks, baseY } = calendarAt(z);
+    const baseline = baseY + dy + 17;
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
+    ctx.font = "13px system-ui";
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 0.72 * mix;
+    ctx.fillText("By " + unit + "   ·   One dot per dream", 24, 105);
+    ctx.textAlign = "center";
+    ctx.globalAlpha = 0.18 * mix;
+    ctx.beginPath();
+    ctx.moveTo(0, baseline);
+    ctx.lineTo(w, baseline);
+    ctx.stroke();
+    let prev = -100;
+    for (const tick of ticks) {
+      const x = w / 2 + dx + tick.x * z;
+      if (x < 20 || x > w - 20) continue;
+      ctx.globalAlpha = 0.28 * mix;
+      ctx.beginPath();
+      ctx.moveTo(x, baseline);
+      ctx.lineTo(x, baseline + 6);
+      ctx.stroke();
+      if (x - prev < (w < 550 ? 65 : 78)) continue;
+      prev = x;
+      ctx.globalAlpha = 0.82 * mix;
+      ctx.fillText(tick.label, x, baseline + 26);
+      if (tick.count > 1)
+        ctx.fillText(String(tick.count), x, baseline - 25 - tick.height);
+    }
+    ctx.restore();
+  }
+
   function guides(dx, dy, z, light) {
     const lines = [],
       c = light ? 0 : 1,
@@ -196,7 +300,7 @@ export function field({
             for (let k of [j, j + 1])
               vertex(
                 unit.map((x) => (x * k * R) / 10),
-                (0.048 + fade * 0.05) * (1 - Math.abs(k / 10) ** 4),
+                (0.028 + fade * 0.052) * (1 - Math.abs(k / 10) ** 4),
               );
         const [x, y] = project(unit.map((x) => x * R));
         ctx.globalAlpha = 0.24 * (1 - mix);
@@ -263,7 +367,10 @@ export function field({
       camera = camera.map((x, i) =>
         Math.abs(goal[i] - x) < 0.0004 ? goal[i] : x + (goal[i] - x) * t,
       );
-    const [dx, dy, z] = camera;
+    inset = damp(inset, indexTarget);
+    const [pan, dy, z] = camera,
+      dx = pan + inset;
+
     const detail = z * Math.sqrt(30 / Math.max(1, items.length));
     if (detail > 1.52) level = 3;
     else if (detail < 0.77) level = 1;
@@ -283,7 +390,7 @@ export function field({
     segments = [];
     const focus = points.find((p) => p.d === (active || hover)),
       connected = new Set(links.map((l) => l.x));
-    if (focus)
+    if (focus && !timeline)
       for (const n of links) {
         const q = points.find((p) => p.d === n.x);
         if (!q) continue;
@@ -367,7 +474,7 @@ export function field({
         ctx.shadowColor = ctx.strokeStyle;
         ctx.shadowBlur = 0;
         ctx.beginPath();
-        ctx.globalAlpha = chosen ? 0.54 : 0.85;
+        ctx.globalAlpha = d === hover ? 0.88 : 0.54;
         ctx.arc(x, y, chosen ? 14 + (1 - reveal) * 3 : 10, 0, 7);
         ctx.stroke();
         ctx.restore();
@@ -385,6 +492,8 @@ export function field({
                   : 5) * Math.sqrt(z),
           );
       size *= perspective;
+      if (mix && !chosen)
+        size += (Math.min(10, calendar.stride * 0.84) - size) * mix;
       data.push((2 * x) / w - 1, 1 - (2 * y) / h, size * dpr, alpha, ...rgb);
       if (!paint) {
         ctx.fillStyle =
@@ -403,8 +512,9 @@ export function field({
       }
       if (
         chosen ||
-        connected.has(d) ||
-        (!active &&
+        (!timeline && connected.has(d)) ||
+        (!timeline &&
+          !active &&
           (highlights.has(d) ||
             level === 3 ||
             items.length < 9 ||
@@ -436,7 +546,7 @@ export function field({
               ...camera.slice(3),
               (Number(prefs.opacity ?? 6) / 100) *
                 (1 - mix) *
-                (0.78 + 2.6 * fade),
+                (0.48 + 2.35 * fade),
             ],
             tint: light ? [0, 0, 0] : [1, 1, 1],
           },
@@ -446,13 +556,20 @@ export function field({
       let seen = new Set();
       for (let { group, key, count } of clusters) {
         if (w < 550 && items.length > 100 && seen.size >= 4) break;
-        if (seen.has(key)) continue;
+        if (seen.has(key) || seen.size >= Math.max(4, Math.floor(w / 135)))
+          continue;
         const members = group
           .map((d) => visible.get(d))
           .filter((p) => p && p.x > 0 && p.x < w && p.y > 0 && p.y < h);
         if (members.length < 2 || count < 2) continue;
         seen.add(key);
-        const anchor = members[Math.floor(members.length / 2)];
+        const cx = members.reduce((s, p) => s + p.x, 0) / members.length,
+          cy = members.reduce((s, p) => s + p.y, 0) / members.length;
+        const anchor = members.reduce((a, b) =>
+          Math.hypot(a.x - cx, a.y - cy) < Math.hypot(b.x - cx, b.y - cy)
+            ? a
+            : b,
+        );
         labels.unshift({
           ...anchor,
           caption: key.split(" · ")[1],
@@ -483,7 +600,7 @@ export function field({
         x = p.x,
         y = p.y + (p.d === active ? 35 : 29);
       if (p.caption || connected.has(p.d)) {
-        const offsets = [29, -23, 48, -44];
+        const offsets = [-26, 32, -48, 54];
         y =
           offsets
             .map((o) => p.y + o)
@@ -545,45 +662,10 @@ export function field({
       ctx.fillStyle = ink;
       ctx.fillText(caption, x, y + 4, width - 12);
     }
-    if (timeline && items.length) {
-      if (w > 520 && items.length > 1) {
-        const months = [
-          ...new Set(items.map((d) => d.date.slice(0, 7))),
-        ].reverse();
-        const a = Date.parse(items.at(-1).date),
-          b = Date.parse(items[0].date);
-        let edge = -100;
-        ctx.strokeStyle = ink;
-        ctx.globalAlpha = 0.55;
-        for (const month of months) {
-          const x =
-            w / 2 +
-            dx +
-            ((Date.parse(month + "-01") - a) / (b - a || 1) - 0.5) *
-              w *
-              0.76 *
-              z;
-          if (x < edge + 70 || x > w - 40) continue;
-          edge = x;
-          ctx.fillText(month, x, h * 0.75);
-          ctx.beginPath();
-          ctx.moveTo(x, h * 0.75 - 26);
-          ctx.lineTo(x, h * 0.75 - 17);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      }
-      ctx.fillStyle = ink;
-      ctx.fillText(
-        items.at(-1).date === items[0].date
-          ? items[0].date
-          : items.at(-1).date + "   —   " + items[0].date,
-        w / 2,
-        h * 0.8,
-      );
-    }
+    if (mix && items.length) drawCalendar(dx, dy, z, ink);
     if (
       (active && (leaving || reveal < 1)) ||
+      inset !== indexTarget ||
       angle !== yawGoal ||
       pitch !== pitchGoal ||
       fade ||
@@ -605,7 +687,7 @@ export function field({
         .map((n) => Math.hypot(...n.x.xyz.map((v, i) => v - active.xyz[i])))
         .sort((a, b) => a - b)[2] || extent * 0.55;
     let z = timeline
-      ? 1.55
+      ? camera[2]
       : Math.max(
           1.28,
           Math.min(
@@ -618,7 +700,10 @@ export function field({
               (radius * base),
           ),
         );
-    const [x, y] = timeline ? location(active, items.indexOf(active)) : [0, 0];
+    const target = timeline ? calendarAt(z).dates.get(active) : null;
+    const [x, y] = target
+      ? [target.x + target.offset / z, target.y / z]
+      : [0, 0];
     goal = [
       -x * z + (mobile ? 0 : sheet.width * (sheet.left > w / 2 ? -0.5 : 0.5)),
       -y * z - (mobile ? sheet.height * 0.5 - 32 : 0),
@@ -645,6 +730,10 @@ export function field({
   }
   function resize() {
     w = overlay.clientWidth;
+    indexTarget =
+      document.body.classList.contains("indexed") && w > 760
+        ? document.querySelector("#index").offsetWidth / 2 + 12
+        : 0;
     h = overlay.clientHeight;
     dpr = Math.min(2, devicePixelRatio);
     base = (Math.min(w, h) * (w < 600 ? 0.415 : 0.445)) / extent;
@@ -669,11 +758,11 @@ export function field({
   };
   function zoom(f, x = w / 2, y = h / 2) {
     stopFlight();
-    let z = Math.max(0.2, Math.min(30, goal[2] * f)),
+    let z = Math.max(0.2, Math.min(timeline ? 420 : 30, goal[2] * f)),
       k = z / goal[2];
     goal = [
       goal[0] * k + (x - w / 2) * (1 - k),
-      goal[1] * k + (y - h / 2) * (1 - k),
+      timeline ? 0 : goal[1] * k + (y - h / 2) * (1 - k),
       z,
       ...goal.slice(3),
     ];
@@ -751,7 +840,7 @@ export function field({
         fade = 1;
       } else {
         goal[0] += x;
-        goal[1] += y;
+        if (!timeline) goal[1] += y;
       }
       schedule();
     }
@@ -847,6 +936,17 @@ export function field({
       highlights = new Set(ds);
       schedule();
     },
+    grid(show) {
+      prefs.plane = show ? "On" : "Off";
+      schedule();
+    },
+    frameIndex(show) {
+      indexTarget =
+        show && w > 760
+          ? document.querySelector("#index").offsetWidth / 2 + 12
+          : 0;
+      schedule();
+    },
     filter(ds) {
       items = ds;
       schedule();
@@ -859,6 +959,8 @@ export function field({
       schedule();
     },
     toggle() {
+      trail.length = 0;
+      document.querySelector("#previous").hidden = true;
       timeline = !timeline;
       this.fit();
       return timeline;
