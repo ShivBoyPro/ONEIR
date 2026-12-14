@@ -1,0 +1,64 @@
+/* Context-specific Cosmos evidence plus the approved matte-glass experiment.
+   Only the spatial renderer uses the reference's near-black card tone. */
+:root {
+  --ground: #181a1b;
+  --spatial: #151515;
+  --ink: #dfddd9;
+  --dim: #a39c91;
+  --nav-muted: #a39c91;
+  --search: #221c16;
+  --search-edge: #2e2821;
+  --focus-panel: #221c16;
+  --menu: #221c16;
+  --panel: #212324;
+  --reading: #181a1b;
+  --selected: #27292b;
+  --hover: #27292b;
+  --rule: #343536;
+  --edge: rgb(255 255 255 / 8%);
+  --shadow: rgb(0 0 0 / 26%);
+  --trans: 91%;
+  --blur: 7px;
+  --lift: .08;
+}
+:root[data-theme="light"] {
+  --ground: #fff;
+  --ink: #0d0d0d;
+  --dim: #696868;
+  --nav-muted: #696868;
+  --search: #fcfbfa;
+  --search-edge: #e2e1e0;
+  --focus-panel: #fcfbfa;
+  --menu: #fcfbfa;
+  --panel: #f2f1f0;
+  --reading: #fff;
+  --selected: #f2f1f0;
+  --hover: #f2f1f0;
+  --rule: #dedddc;
+  --edge: rgb(255 255 255 / 55%);
+  --shadow: rgb(0 0 0 / 13%);
+}
+.matte {
+  --surface: var(--panel);
+  --tint: color-mix(in srgb, var(--surface) var(--trans), transparent);
+  background: var(--surface);
+  background: var(--tint);
+  border: 1px solid var(--material-outline, var(--rule));
+  box-shadow: inset 0 1px var(--edge), inset 0 -1px rgb(0 0 0 / 12%), 0 6px 18px var(--shadow);
+  backdrop-filter: blur(var(--blur)) saturate(.9);
+}
+.matte:hover { --edge: rgb(255 255 255 / 13%); }
+.matte:active { --edge: rgb(255 255 255 / 5%); }
+.matte--frosted { --trans: 84%; --blur: 10px; }
+.matte--smoked { --trans: 91%; --blur: 7px; }
+.matte--satin { --trans: 96%; --blur: 4px; }
+@media (prefers-reduced-transparency: reduce) {
+  .matte { --trans:100%; backdrop-filter:none; }
+}
+[data-opaque="true"] .matte { --trans:100%; backdrop-filter:none; }
+.matte {
+  background-image:url('./matte-grain.png');
+  background-size:64px 64px;
+  box-shadow:inset 0 1px var(--edge), inset 1px 0 rgb(255 255 255 / 3%),
+    inset 0 -1px rgb(0 0 0 / 16%), 0 6px 18px var(--shadow);
+}

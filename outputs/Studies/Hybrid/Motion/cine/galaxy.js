@@ -132,13 +132,39 @@ export class Galaxy {
   if(this.dust){const dust=this.dust.cloud;dust.visible=overview>.01;dust.material.uniforms.overview.value=overview;dust.material.uniforms.distance.value=distance;}
   this.renderer.setRenderTarget(null);this.renderer.render(this.scene,this.camera);this.renderLabels();this.cb.onZoom(Math.round(zoom*100));
  }
- renderLabels(){const control=document.querySelector('.controls > *')?.getBoundingClientRect()??{x:0,y:0,width:0,height:0};const used=[{x:control.x,y:control.y,w:control.width,h:control.height}],wanted=new Set(),frontier=[];const v=this.viewport(),available={left:v.left,right:v.right,top:v.top,bottom:v.bottom};
+ renderLabels(){const used=[...document.querySelectorAll(this.labelMode==='archive'?'header,#dock,#reader:not([hidden]),footer,.scale':'.controls > *')].map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}),wanted=new Set(),frontier=[];const v=this.viewport(),available={left:v.left,right:v.right,top:v.top,bottom:v.bottom};
   const regionKey=this.viewKey();if(regionKey!==this.regionCacheKey){this.pointRegion=[];
   const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
   const visit=n=>{if(!frustum.intersectsSphere(n.sphere))return;const r=this.pixelRadius(n);if(r>(this.cb.compact()?85:120)&&n.indices.length>12){for(const child of this.split(n)||[])visit(child)}else frontier.push(n)};this.roots.forEach(visit);this.frontier=frontier;frontier.forEach(n=>n.indices.forEach(i=>this.pointRegion[i]=n));
   this.regionCacheKey=regionKey;}
   frontier.push(...(this.frontier||[]).filter(n=>!frontier.includes(n)));
-  const label=(id,text,position,action,major=false)=>{if(!this.labelsOn)return;this.measure.font=`${major?400:400} ${major?10:10}px "Eurostile",sans-serif`;const p=this.project(position),width=Math.min(260,this.measure.measureText(text).width+16),height=23,rect={x:p.x-width/2,y:p.y-30,w:width,h:height};if(p.z< -1||p.z>1||rect.x<available.left||rect.x+width>available.right||rect.y<available.top||rect.y+height>available.bottom)return;if(used.some(r=>r.x<rect.x+rect.w&&r.x+r.w>rect.x&&r.y<rect.y+rect.h&&r.y+r.h>rect.y))return;used.push(rect);wanted.add(id);let el=this.labelElements.get(id);if(!el){el=document.createElement('button');el.className='world-label';el.hidden=true;this.labelLayer.append(el);this.labelElements.set(id,el)}el.textContent=text;el.classList.toggle('major',major);el.style.transform=`translate(${rect.x}px,${rect.y}px)`;el.style.width=width+'px';el.style.opacity=major?'.95':'.8';showLayer(el,150,major?.95:.8);el.onclick=e=>{e.stopPropagation();this.clearHover();action()}};
+  const label=(id,text,position,action,major=false)=>{if(!this.labelsOn)return;this.measure.font=this.labelMode==='archive'?'500 12px Inter, sans-serif':`${major?400:400} ${major?10:10}px "Eurostile",sans-serif`;const p=this.project(position),width=Math.ceil(this.measure.measureText(text).width+20),height=23,rect={x:p.x-width/2,y:p.y-30,w:width,h:height};if(p.z< -1||p.z>1||rect.x<available.left||rect.x+width>available.right||rect.y<available.top||rect.y+height>available.bottom)return;if(used.some(r=>r.x<rect.x+rect.w&&r.x+r.w>rect.x&&r.y<rect.y+rect.h&&r.y+r.h>rect.y))return;used.push(rect);wanted.add(id);let el=this.labelElements.get(id);if(!el){el=document.createElement('button');el.className='world-label';el.hidden=true;this.labelLayer.append(el);this.labelElements.set(id,el)}el.textContent=text;el.title=text;el.classList.toggle('major',major);el.style.transform=`translate(${rect.x}px,${rect.y}px)`;el.style.width=width+'px';el.style.opacity=major?'.95':'.8';showLayer(el,150,major?.95:.8);el.onclick=e=>{e.stopPropagation();this.clearHover();action()}};
+  if(this.labelMode==='archive'){
+   const zoom=this.fitDistance/this.camera.position.distanceTo(this.controls.target);
+   const emitted=new Set();
+   const named=(id,text,node,action,major=false)=>{
+    if(emitted.has(text))return;
+    label(id,text,node,action,major);
+    if(wanted.has(id))emitted.add(text);
+   };
+   if(zoom<3){
+    const roots=this.roots.filter(n=>n.category!=='Unclassified'&&n.indices.filter(i=>this.visible[i]).length>1)
+      .sort((a,b)=>b.indices.length-a.indices.length);
+    for(const n of roots.slice(0,this.cb.compact()?7:12))
+     named('root'+n.id,n.category,n.center,()=>this.zoomRegion(n),true);
+   }
+   if(zoom>=1.7&&zoom<6){
+    for(const n of frontier.filter(n=>n.depth&&n.indices.filter(i=>this.visible[i]).length>=4).slice(0,24)){
+     const name=this.name(n);
+     if(name.startsWith(n.category+' ·'))continue;
+     named('node'+n.id,name,n.center,()=>this.zoomRegion(n));
+    }
+   }
+   if(zoom>=5){
+    for(const n of frontier.slice(0,30))for(const i of n.indices.filter(i=>this.visible[i]&&this.renderedMask[i]).slice(0,3))
+     named('film'+i,this.points[i].title,this.position(i),()=>this.cb.onSelect(i));
+   }
+  }
   if(this.labelMode==='all'){
    this.roots.slice().sort((a,b)=>b.indices.length-a.indices.length).forEach(n=>label('root'+n.id,n.category,n.center,()=>this.zoomRegion(n),true));
    for(const n of frontier.slice(0,80)){if(n.depth&&n.indices.length>12)label('node'+n.id,this.name(n),n.center,()=>this.zoomRegion(n));else if(n.indices.length<=12&&this.fitDistance/this.camera.position.distanceTo(this.controls.target)>5)for(const i of n.indices.slice(0,3))if(this.visible[i]&&this.renderedMask[i])label('film'+i,this.points[i].title,this.position(i),()=>this.cb.onSelect(i))}
@@ -146,7 +172,7 @@ export class Galaxy {
   if(this.hoverPoint>=0&&this.visible[this.hoverPoint]){
    const i=this.hoverPoint,n=this.hoverRegion,zoom=this.fitDistance/this.camera.position.distanceTo(this.controls.target);
    const text=zoom<3?this.points[i].category:n&&n.indices.length>12?this.name(n):this.points[i].title;
-   label('hover-label',text,this.position(i),()=>{if(n&&n.indices.length>3)this.zoomRegion(n);else this.cb.onSelect(i)},true);
+   if(this.labelMode!=='archive'||![...wanted].some(key=>this.labelElements.get(key)?.textContent===text))label('hover-label',text,this.position(i),()=>{if(n&&n.indices.length>3)this.zoomRegion(n);else this.cb.onSelect(i)},true);
   }
   for(const [id,el]of this.labelElements)if(!wanted.has(id))hideLayer(el,120);
  }

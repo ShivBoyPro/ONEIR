@@ -17,6 +17,7 @@ const rough = new URLSearchParams(location.search).get('version') === '1'
 const params = new URLSearchParams(location.search)
 const count = params.get('size') === '30' ? 30 : 1000
 const baseline = params.has('cineverse')
+const materialReview = params.has('material')
 const verify = params.has('verify')
 const field = fields[count]
 const records = [...fiction, ...extended].filter(dream => field.points[dream.id])
@@ -32,6 +33,8 @@ function Study(){
   const search = useRef<HTMLInputElement>(null)
   const recordButton = useRef<HTMLButtonElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const [finish, setFinish] = useState(params.get('material') || 'smoked')
+  const [opaque, setOpaque] = useState(false)
   const [searchOpen, showSearch] = useState(specimen)
   const [menu, showMenu] = useState(false)
   const [query, setQuery] = useState('')
@@ -72,8 +75,8 @@ function Study(){
       },
     })
     galaxy.current = map
-    map.labelMode = 'all'
-    if (!baseline) map.renderer.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--ground').trim())
+    map.labelMode = baseline ? 'all' : 'archive'
+    if (!baseline) map.renderer.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--spatial').trim())
     map.load({points, meta:{},
       stellarField:{appearance:stars, config:baseline ? field.config : {...field.config, pointSize:count===30 ? 1.5 : 1.3, brightness:count===30 ? 1.65 : 1.45}}})
     if (!baseline) addPlane(map)
@@ -84,6 +87,7 @@ function Study(){
     return () => window.removeEventListener('resize', resize)
   }, [])
   useEffect(() => { galaxy.current?.setVisible(matching) }, [query])
+  useEffect(() => { document.documentElement.dataset.opaque=String(opaque) }, [opaque])
   useEffect(() => { galaxy.current?.offsetCamera(); galaxy.current?.request() }, [selection])
   useEffect(() => { recordButton.current?.setAttribute('aria-label','Record a dream') }, [])
 
@@ -96,6 +100,11 @@ function Study(){
   const displayed = selection === null ? null : records[selection]
   if (baseline) return <canvas ref={canvas} aria-label="Cineverse overview with the matched archive" />
   return <MotionConfig reducedMotion="user">
+    <div className={materialReview?'material-review matte--'+finish:''} data-opaque={opaque}>
+    {materialReview && <aside className="material-switch matte" aria-label="Material review controls">
+      <label>Matte glass finish <select value={finish} onChange={event=>setFinish(event.target.value)}><option value="frosted">Matte frosted glass</option><option value="smoked">Smoked translucent glass</option><option value="satin">Satin optical glass</option></select></label>
+      <label><input type="checkbox" checked={opaque} onChange={event=>setOpaque(event.target.checked)}/> Opaque surfaces</label>
+    </aside>}
     {!specimen && <canvas ref={canvas} onPointerDown={closeSearch} aria-label="Fictional dream map" />}
     <header className={'controls chrome'+(rough?' early':'')}>
       <nav aria-label="Archive navigation" className="identity">
@@ -105,7 +114,7 @@ function Study(){
         </a>
       </nav>
       <div className="search-slot" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))showSearch(false)}}>
-        <form className="search-pill" onSubmit={event=>{
+        <form className="search-pill matte" onSubmit={event=>{
           event.preventDefault()
           if(suggestions.length)pick(suggestions[0])
         }}>
@@ -115,7 +124,7 @@ function Study(){
             onKeyDown={event=>{if(event.key==='Escape')closeSearch()}} />
           {query && <button type="button" className="icon" aria-label="Clear search" onClick={()=>{setQuery('');search.current?.focus()}}><X size={16}/></button>}
         </form>
-        {searchOpen && <section className="surface search-panel" aria-label="Dream matches">
+        {searchOpen && <section className="surface search-panel matte" aria-label="Dream matches">
           <h2>{query ? 'Dream matches' : 'From the archive'}</h2>
           {suggestions.length ? suggestions.map(i => <button className="result" key={i} onClick={()=>pick(i)}>
             <span>{records[i].title}</span><small>{records[i].date}</small>
@@ -124,8 +133,8 @@ function Study(){
       </div>
       <div className="end-controls">
       <MorphingDialog>
-        <MorphingDialogTrigger className="pill" triggerRef={recordButton}><Feather size={18} aria-hidden="true"/> <span>Record</span></MorphingDialogTrigger>
-        <MorphingDialogContainer><MorphingDialogContent className="surface record-dialog">
+        <MorphingDialogTrigger className="pill matte" triggerRef={recordButton}><Feather size={18} aria-hidden="true"/> <span>Record</span></MorphingDialogTrigger>
+        <MorphingDialogContainer><MorphingDialogContent className="surface record-dialog matte">
           <MorphingDialogTitle>Record a dream</MorphingDialogTitle>
           <form onSubmit={event=>{event.preventDefault();setDraftSaved(true)}}>
             <label>Title<input name="title" autoComplete="off" onChange={()=>setDraftSaved(false)} /></label>
@@ -137,8 +146,8 @@ function Study(){
         </MorphingDialogContent></MorphingDialogContainer>
       </MorphingDialog>
       <MorphingPopover open={menu} onOpenChange={showMenu} className="tools" transition={reducedMotion ? {duration:0} : undefined}>
-        <MorphingPopoverTrigger ref={menuButton} className="pill" aria-label="Map controls"><SlidersHorizontal size={18}/> <span>Map controls</span></MorphingPopoverTrigger>
-        <MorphingPopoverContent className="surface menu-panel" aria-label="Camera controls">
+        <MorphingPopoverTrigger ref={menuButton} className="pill matte" aria-label="Map controls"><SlidersHorizontal size={18}/> <span>Map controls</span></MorphingPopoverTrigger>
+        <MorphingPopoverContent className="surface menu-panel matte" aria-label="Camera controls">
           {tools.map(({name,detail,icon:Icon,run}) => <button className="tool-row" key={name} onClick={()=>{
             run(); showMenu(false); menuButton.current?.focus()
           }}><i><Icon aria-hidden="true" size={18}/></i><span>{name}<small>{detail}</small></span></button>)}
@@ -149,11 +158,12 @@ function Study(){
       </MorphingPopover>
       </div>
     </header>
-    {displayed && <aside className="surface selected">
+    {displayed && <aside className="surface selected matte">
       <button className="icon" aria-label="Close selected dream" onClick={()=>{select(null);galaxy.current?.setSelection(-1)}}><X size={18}/></button>
       <h2>{displayed.title}</h2><small>{displayed.date}</small>
       <p>{displayed.text}</p>
     </aside>}
+    </div>
   </MotionConfig>
 }
 document.documentElement.classList.add('dark')

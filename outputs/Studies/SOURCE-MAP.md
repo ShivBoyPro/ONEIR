@@ -52,3 +52,7 @@ The map is a projection. For 1,000 fictional records the average fraction of the
 ### Explore correction review
 
 `design-references/cosmos/framing.js` subclasses the checked-in Cineverse Galaxy. It adapts upstream `public/galaxy.js` overview fitting, view offsets and transitions to fitted archive bounds and measured viewport exclusions. `study.tsx` uses upstream `stellar-renderer.js` and `galaxy-field.js` configuration, with preset size and brightness tuning. The header restores the exact ONEIR mark path from `Hybrid/interface.js` and adds the recording action using `Hybrid/Motion/components/core/morphing-dialog.tsx`. See [camera review](design-references/cosmos/CAMERA-REVIEW.md) and [comparison](design-references/cosmos/camera-comparison.html).
+
+### Complete interface review
+
+The Studies-only application at `design-references/cosmos/archive/` bundles the existing matching production frontend logic in `public/app.js`, `public/demo.js`, `public/search.js`, `public/reports.js` and the original Timeline renderer. The build adapter changes navigation, transports, and presentation only. ArchiveGalaxy provides the existing Cineverse camera fit and renderer for Explore. Archive mode in the checked-in Galaxy uses its spatial label and collision implementation with a progressive disclosure policy. The materials are scoped by role in the study, with proposed samples in [palette comparison](design-references/cosmos/palette.html) and [materials](design-references/cosmos/MATERIALS.md). See [MOTION.md](MOTION.md) for Motion Primitives and Motion bindings.

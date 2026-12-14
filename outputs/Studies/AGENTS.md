@@ -11,3 +11,9 @@ Before completing any frontend change, capture before and after at all three vie
 ## GitHub workflow
 
 Publish completed ONEIR code changes to the private GitHub repository at https://github.com/ShivBoyPro/ONEIR. Use the active review branch and verify the remote commit before reporting completion. Sync this isolated Studies checkout into the publication checkout when needed. Treat pushes as the default unless the user directs otherwise. Keep unapproved work on its review branch and exclude personal records, credentials and local-only artifacts.
+
+## Motion and materials
+
+Apply MOTION.md to all frontend work. Use the approved Motion Primitives and Motion package for spatial continuity, immediate feedback, reversible layers and reduced-motion support. Verify normal and reduced motion, keyboard and touch, interrupted transitions and rapid repeated actions. Record a real interaction walkthrough for broad UI changes.
+
+The user approved restrained matte optical glass as an extension of the Cosmos direction. Keep the treatment neutral or warm only where supported by the component role. The exact palette and finish presets remain in the Studies approval review. Keep pending materials and production integration on the review branch. Use an opaque alternative for reduced transparency.
