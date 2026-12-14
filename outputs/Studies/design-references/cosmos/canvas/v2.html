@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Cosmos · ONEIR reference canvas</title>
+<style>
+@font-face{font-family:Inter;src:url('../../../public/inter.woff2');font-weight:100 900}
+:root{--taste-ground:#181a1b;--taste-ink:#dfddd9;--taste-muted:#a39c91;--taste-surface:#221c16;--taste-raised:#212324;--taste-edge:#2e2821;--taste-sans:Inter,sans-serif}
+</style><script src="canvas.js"></script><script src="annotate.js"></script>
+<!-- Cosmos screenshots 1–6. Desktop spacing assumes 2× pixel scale. Oracle is observed live. Inter is the licensed specimen face. See ../EVIDENCE.md. -->
+<template id="composition" data-name="Composition · quiet perimeter and independently centered search" data-w="920">
+<style>
+:host{display:block;background:var(--taste-ground);color:var(--taste-ink);font:14px/1.43 var(--taste-sans)}
+.frame{height:228px;display:grid;grid-template-columns:1fr 43% 1fr;align-items:start;gap:12px;padding:7px 24px}
+.name,.action{margin-top:10px;font-weight:500}.action{justify-self:end;border:1px solid #252626;border-radius:999px;padding:7px 14px}
+.search{display:flex;align-items:center;gap:12px;height:50px;border:1px solid var(--taste-edge);border-radius:999px;background:var(--taste-surface);padding:0 16px;color:var(--taste-muted)}
+</style>
+<div class="frame"><span class="name">ONEIR</span><div class="search">Search dreams…</div><span class="action">Map controls</span></div>
+</template>
+<template id="search" data-name="Search · focused geometry from screenshot 5" data-w="520">
+<style>
+:host{display:block;background:var(--taste-ground);color:var(--taste-ink);font:14px/1.43 var(--taste-sans);padding:24px;box-sizing:border-box}
+input{box-sizing:border-box;width:100%;height:56px;border-radius:999px;border:1px solid var(--taste-edge);padding:0 16px;background:var(--taste-surface);color:var(--taste-ink);font:inherit}input::placeholder{color:var(--taste-muted)}
+section{margin-top:8px;padding:24px;border-radius:24px;background:var(--taste-surface)}h2{font:500 14px/20px var(--taste-sans);color:var(--taste-muted);margin:0 0 8px}
+.item{padding:11px 12px;border-radius:12px}.item:hover{background:var(--taste-raised)}
+</style>
+<input aria-label="Search dreams" placeholder="Search dreams…"><section><h2>From the archive</h2><div class="item">Breakfast for seventeen</div><div class="item">The blue door</div><div class="item">The night ferry</div></section>
+</template>
+<template id="type" data-name="Typography · scale, ink and metadata" data-w="400">
+<style>
+:host{display:block;background:var(--taste-ground);color:var(--taste-ink);font:14px/1.43 var(--taste-sans);padding:32px}
+h2{font:400 26px/1.15 var(--taste-sans);margin:0 0 10px}strong{font-weight:500}p{color:var(--taste-muted);margin:4px 0 0}
+</style>
+<h2>Explore</h2><strong>Breakfast for seventeen</strong><p>December 11, 2026 · Home, memory</p>
+</template>
+</html>

@@ -1,5 +1,7 @@
 # Explore source map
 
+The earlier Motion Primitives prototype is documented below as existing implementation. The current Cosmos direction study is documented in the final section.
+
 Isolated build in `Hybrid/Motion`. Run `npm ci && npm run build` there. Serve `site` and open `/motion/?size=1000`. Only the fictional archive is bundled. Use the Dock to choose one demo at a time. Click the map or press Escape to return after closing a dialog. Changing size reloads the document and clears temporary notes.
 
 ## Motion Primitives
@@ -32,3 +34,21 @@ All paths below refer to [ShivBoyPro/cineverse at fb520fe0dcfe6adfca75aef6f6404c
 | ONEIR coordinate plane | ONEIR outputs/Studies/Hybrid/field.js | plane.js adapts ONEIR's ruled ground calculation to Three camera matrices and the vertical axis so it remains world-aligned. This is the retained ONEIR exception. |
 
 The map is a projection. For 1,000 fictional records the average fraction of the five nearest weighted semantic neighbors also among the five closest 3D points was 64.66% before field sampling and 55.52% after final assignment. Related tabs use the existing graph directly. They do not infer relationships from screen distance.
+
+## Design engineering references
+
+[SKILLS.md](SKILLS.md) records the pinned review and research skill sources. [DESIGN.md](DESIGN.md) records approved decisions. [design-references](design-references/README.md) describes research specimens and their sources. [visual-tests](visual-tests/README.md) documents capture and review.
+
+## Cosmos direction study
+
+| Area | Source and adaptation |
+|---|---|
+| Reference geometry | Supplied screenshots 1–6 and public [Cosmos Explore](https://www.cosmos.so/explore). `design-references/cosmos/study.css` follows the centered search, quiet edge controls, opaque warm surfaces, measured hierarchy and clearance around the main content. |
+| Map tools | [Motion Primitives Morphing Popover](https://github.com/ibelick/motion-primitives/blob/120f64f6ca60348e251f929e9c81f11ccbe45eda/components/core/morphing-popover.tsx) via the existing Studies checkout. Camera actions replace the reference menu items. The source spring drives the popover. |
+| Map | `Hybrid/Motion/cine/galaxy.js`, `Hybrid/Motion/plane.js` and precomputed `Hybrid/Explore/cineverse/fields.json`. The isolated study imports these directly with the fictional archive. |
+| Fonts and icons | Existing licensed Inter and Lucide. Live Cosmos advertises an Oracle font alias. Source font binaries and site images are absent from the proposal. |
+| Comparison | `design-references/cosmos/comparison.html` and `visual-tests/cosmos-{live,compare}.mjs`. Full-resolution captures and supplied screenshots are local-only. |
+
+### Explore correction review
+
+`design-references/cosmos/framing.js` subclasses the checked-in Cineverse Galaxy. It adapts upstream `public/galaxy.js` overview fitting, view offsets and transitions to fitted archive bounds and measured viewport exclusions. `study.tsx` uses upstream `stellar-renderer.js` and `galaxy-field.js` configuration, with preset size and brightness tuning. The header restores the exact ONEIR mark path from `Hybrid/interface.js` and adds the recording action using `Hybrid/Motion/components/core/morphing-dialog.tsx`. See [camera review](design-references/cosmos/CAMERA-REVIEW.md) and [comparison](design-references/cosmos/camera-comparison.html).

@@ -1,0 +1,5 @@
+source.*
+**/source.*
+fonts/Satoshi-Variable.woff2
+fonts/GeneralSans-Variable.woff2
+**/source-*

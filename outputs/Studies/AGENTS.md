@@ -1,0 +1,13 @@
+# ONEIR design engineering
+
+Use DESIGN.md as the approved decision register and SOURCE-MAP.md for provenance. The exclusive sources are the supplied Cosmos screenshots and public Cosmos website for aesthetic direction, Motion Primitives for UI components, and Cineverse for spatial visualization. Prefer the supplied screenshot when the live site's theme or signed-in state differs. The previous SuperPower and Dribbble studies are retired. Preserve ONEIR's established coordinate plane and keep all proposal work in Studies pending approval.
+
+Use the skills in .agents/skills within this authority. Emil, Impeccable, Anthropic and Vercel advise on review. Treat any recommendation for a new library, palette, layout, easing or component as a proposal requiring explicit approval. Explain the source gap and rationale before implementing a new token. Keep experiments in design-references and preserve the production design history in ../ONEIR/DESIGN.md.
+
+Use fictional fixtures only for browser testing and external design review. Keep local artifacts and font binaries under their license terms. Read upstream scripts before running them. Do not run Impeccable's bootstrap automatically.
+
+Before completing any frontend change, capture before and after at all three viewports with visual-tests. Inspect screenshots side by side against the approved implementation or source demonstration. Exercise affected actions with real input, including keyboard and touch where relevant. Record viewport, reference revision, intentional differences and unresolved defects in the review. A successful capture is evidence for manual review.
+
+## GitHub workflow
+
+Publish completed ONEIR code changes to the private GitHub repository at https://github.com/ShivBoyPro/ONEIR. Use the active review branch and verify the remote commit before reporting completion. Sync this isolated Studies checkout into the publication checkout when needed. Treat pushes as the default unless the user directs otherwise. Keep unapproved work on its review branch and exclude personal records, credentials and local-only artifacts.
