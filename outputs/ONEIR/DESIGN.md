@@ -1,3 +1,11 @@
+# ONEIR production interface
+
+The supplied particle sphere sets point density and light falloff. Preserve each dream's position and separate selectable core. The second screenshot guides black foundations, fine rules, negative space and diffused color. Cosmos guides hierarchy. The supplied 21st.dev implementations determine the controls. Use local Inter, 14px body, 12px map labels and 28–40px page headings. The eight destinations share a bottom dock. Keep Record separate from navigation. The search icon opens the complete dream index.
+
+The default map foundation is #010203. Reading uses #101213, controls #151719, text #f1f2f1 and muted text #adb0b0. Maintain the light appearance and opaque option. Controls compact below 761px. The reader moves from a side panel to a bottom sheet. See MATERIALS.md, MOTION.md and SOURCE-MAP.md for implementation authority.
+
+## Historical notes from earlier versions
+
 # Second revision
 
 [Open the demo](http://127.0.0.1:4731/#demo) or choose ONEIR → Demo archive. Settings → Reset fictional records restores the original 30 entries and three reports. Demo data lives in its own browser IndexedDB store. Clear browser storage to remove local demo edits. The Mac's personal SQLite archive remains the source of personal records. Demo changes do not sync across devices. The seed includes outputs from the offline analyzer, Apple English sentence embeddings and the existing placement algorithm. Demo edits invalidate outdated analysis and use browser word matching. Return to My archive before recording personal material.

@@ -1,0 +1,9 @@
+node_modules/
+dist-fictional/
+artifacts/
+*.cer
+*.sqlite*
+*.enc
+*.pem
+*.key
+oneir-embed

@@ -1268,3 +1268,545 @@ summary:focus-visible {
     --rule: var(--dim);
   }
 }
+
+@keyframes flip-text {
+  from {
+    opacity: 0;
+    transform: perspective(var(--flip-text-perspective, 600px))
+      rotateX(var(--flip-text-angle, -90deg));
+  }
+  to {
+    transform: perspective(var(--flip-text-perspective, 600px)) rotateX(0deg);
+  }
+}
+
+/* The map and controls share one optical foundation. */
+:root {
+  --spatial: #010203;
+  --ui-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --edge: #ffffff14;
+}
+body {
+  --paper: #070809;
+  --ink: #f1f2f1;
+  --panel: #151719;
+  --dim: #adb0b0;
+  --rule: #ffffff1c;
+  --accent: #caeae7;
+  --hover: #25282a;
+  --reading: #101213;
+  letter-spacing: -0.012em;
+}
+:root[data-theme="light"] {
+  --spatial: #fafafa;
+  --edge: #fff8;
+}
+:root[data-theme="light"] body {
+  --ink: #151616;
+  --reading: #fff;
+  --hover: #eeefef;
+  --paper: #fafafa;
+}
+body.space {
+  background: var(--spatial);
+}
+body > header {
+  height: 86px;
+  padding: 0;
+  position: relative;
+  z-index: 7;
+  pointer-events: none;
+}
+body > header button,
+body > header nav {
+  pointer-events: auto;
+}
+body > header .workspace,
+#compose {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  display: flex;
+  height: 46px;
+  align-items: center;
+}
+.workspace span {
+  color: var(--dim);
+}
+.workspace svg:first-child {
+  width: 23px;
+  height: 23px;
+}
+.workspace svg:last-child {
+  transform: rotate(90deg);
+  width: 14px;
+}
+#compose {
+  left: auto;
+  right: 26px;
+}
+#compose button {
+  isolation: isolate;
+  font-weight: 550;
+  padding: 0 21px;
+  min-height: 44px;
+  color: var(--ink);
+}
+#compose .lens {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+}
+#destinations {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+}
+header .primary-nav {
+  padding: 0;
+  background: none;
+  border: none;
+  overflow: visible;
+  width: auto;
+}
+header .primary-nav button {
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  min-height: 44px;
+  border-radius: 12px;
+  color: var(--dim);
+}
+header .primary-nav button > div {
+  color: inherit;
+  display: flex;
+}
+header .primary-nav svg {
+  width: 20px;
+  height: 20px;
+}
+header .primary-nav button:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--hover);
+  color: var(--ink);
+  border-color: var(--edge);
+}
+header .primary-nav > div > div {
+  padding: 9px 14px;
+  gap: 8px;
+  border-radius: 23px;
+}
+header .primary-nav > div > div,
+#compose button,
+.searchline,
+.scale,
+#matches,
+#reader,
+dialog,
+aside:not(:empty) {
+  --solid: var(--panel);
+  --coverage: 78%;
+  background: color-mix(in srgb, var(--solid) var(--coverage), transparent);
+  border: 1px solid var(--rule);
+  backdrop-filter: blur(10px) saturate(110%);
+  box-shadow:
+    inset 0 1px var(--edge),
+    inset 0 -1px #0003,
+    0 8px 32px #0003;
+}
+#reader,
+dialog,
+#matches {
+  --coverage: 96%;
+  --solid: var(--reading);
+  border-radius: 22px;
+}
+.scale {
+  border-radius: 24px;
+  display: grid;
+  z-index: 3;
+}
+.searchline,
+#compose button,
+button.primary {
+  border-radius: 999px;
+}
+.searchline {
+  padding: 1px 9px;
+  min-height: 50px;
+}
+.searchline:focus-within {
+  border-color: var(--dim);
+}
+#dock {
+  width: min(456px, 46vw);
+  top: 18px;
+}
+footer {
+  left: 28px;
+  right: auto;
+  bottom: 24px;
+  z-index: 3;
+}
+.orientation {
+  pointer-events: none;
+  position: fixed;
+  width: 88px;
+  height: 88px;
+  left: auto;
+  right: 25px;
+  bottom: 14px;
+  top: auto;
+  opacity: 0.55;
+}
+.space-concealed {
+  visibility: hidden;
+  pointer-events: none;
+}
+#map {
+  outline-offset: -3px;
+  cursor: grab;
+}
+#map:active {
+  cursor: grabbing;
+}
+#world-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+#world-labels .world-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 23px;
+  min-height: 23px;
+  font:
+    500 12px/1 Inter,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: auto;
+  padding: 0 7px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 68%, transparent);
+  border-radius: 20px;
+  cursor: zoom-in;
+}
+#world-labels button:hover {
+  background: var(--hover);
+}
+#folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-evenly;
+}
+#folders section {
+  max-width: 226px;
+  text-align: center;
+}
+#folders .gf-root button {
+  min-height: 0;
+  padding: 0;
+}
+#folders .gf-rim {
+  width: 100%;
+  height: 100%;
+}
+#folders .gf-sheet {
+  display: block;
+}
+article {
+  padding-bottom: 60px;
+}
+#reader h1,
+.publication h2,
+#library h2,
+#edit .title,
+h1,
+h2 {
+  font-family: Inter, sans-serif;
+  font-weight: 520;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+#ask input {
+  min-width: 0;
+}
+#ask button {
+  flex: none;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+button:not(.world-label, .gf-root *) {
+  transition:
+    background 0.16s,
+    color 0.16s,
+    scale 0.16s,
+    box-shadow 0.16s,
+    transform 0.18s var(--ui-ease);
+}
+button:not(.world-label, .gf-root *):active {
+  scale: 0.97;
+}
+#compose button:hover {
+  background: var(--hover);
+}
+details::details-content {
+  interpolate-size: allow-keywords;
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.24s var(--ui-ease),
+    content-visibility 0.24s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+body.reading #compose,
+body.reading #destinations,
+body[data-page="Record"] #compose {
+  display: none;
+}
+@media (max-width: 1070px) {
+  #dock {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%) !important;
+    width: 44vw;
+  }
+  .workspace span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  body > header .workspace,
+  #compose {
+    top: 6px;
+    left: 8px;
+  }
+  #compose {
+    left: auto;
+    right: 12px;
+  }
+  #dock,
+  .reading #dock {
+    width: calc(100% - 24px);
+    top: 60px;
+  }
+  .reading #dock {
+    top: 8px;
+  }
+  header .primary-nav > div > div {
+    padding: 5px;
+    gap: 0;
+  }
+  header .primary-nav button {
+    width: min(44px, 11.7vw);
+  }
+  header .primary-nav > div > div.scale-105 {
+    transform: none;
+  }
+  header .primary-nav .group:first-child > div {
+    left: 80%;
+  }
+  header .primary-nav .group:last-child > div {
+    left: 15%;
+  }
+  footer {
+    bottom: 74px;
+    left: 14px;
+  }
+  .orientation {
+    bottom: 60px;
+    right: 8px;
+    width: 64px;
+    height: 64px;
+  }
+  .scale {
+    right: 7px;
+  }
+  #reader {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 51dvh;
+  }
+  body > header {
+    height: 56px;
+  }
+  #folders {
+    flex-wrap: nowrap;
+    overflow: auto;
+    justify-content: start;
+    padding-bottom: 8px;
+  }
+  #folders section {
+    flex: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::details-content {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+:root[data-opaque="true"]
+  :is(
+    header .primary-nav > div > div,
+    #compose button,
+    .searchline,
+    .scale,
+    #matches,
+    #reader,
+    dialog,
+    aside,
+    .world-label,
+    .gf-front
+  ) {
+  background: var(--panel) !important;
+  backdrop-filter: none !important;
+}
+:root[data-opaque="true"] .lens {
+  display: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(
+    header .primary-nav > div > div,
+    #compose button,
+    .searchline,
+    .scale,
+    #matches,
+    #reader,
+    dialog,
+    aside,
+    .world-label,
+    .gf-front
+  ) {
+    background: var(--panel) !important;
+    backdrop-filter: none !important;
+  }
+  .lens {
+    display: none;
+  }
+}
+#query {
+  background: transparent;
+}
+#folders section {
+  border: none;
+  padding-top: 0;
+}
+#reader:not([hidden]) {
+  z-index: 6;
+}
+body.reading .workspace {
+  display: none;
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  footer {
+    bottom: 84px;
+  }
+  .orientation {
+    bottom: 76px;
+  }
+}
+@media (max-width: 760px) {
+  .reading #dock {
+    left: 50%;
+  }
+  .reading footer {
+    display: none;
+  }
+}
+.entry time {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+@media (max-width: 740px) {
+  .entry {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+}
+body:not(.space) > header .workspace,
+body:not(.space) #compose {
+  position: absolute;
+}
+#folders {
+  padding-block: 30px 10px;
+  scroll-snap-type: x proximity;
+}
+#folders > section {
+  scroll-snap-align: start;
+}
+#folders .gf-root canvas {
+  touch-action: auto;
+}
+#folders .gf-root[data-open] .gf-sheet:focus-visible {
+  outline: 2px solid var(--accent);
+}
+#folders .gf-label {
+  max-width: 90%;
+}
+#folders .gf-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#folders .gf-sheet-head {
+  gap: 4px;
+}
+body > header,
+main {
+  overflow-anchor: none;
+}
+html {
+  scroll-padding-block: 16px 105px;
+}
+nav.primary-nav button {
+  touch-action: manipulation;
+}
+@media (hover: none) {
+  .primary-nav .group:not(:focus-within) > div {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body {
+    transition:
+      background-color 0.23s,
+      color 0.18s;
+  }
+  .searchline {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s,
+      scale 0.18s var(--ui-ease);
+  }
+  .searchline:focus-within {
+    scale: 1.013;
+  }
+  .space #map:not(.space-concealed),
+  aside:not(:empty) {
+    animation: surface-in 0.25s var(--ui-ease);
+  }
+  @keyframes surface-in {
+    from {
+      opacity: 0.3;
+      translate: 0 3px;
+    }
+  }
+}

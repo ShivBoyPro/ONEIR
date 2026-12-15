@@ -1,4 +1,31 @@
-import { searchArchive } from "./search.js";
+import {
+  navigation,
+  release,
+  heading,
+  collections,
+} from "@/components/ui/navigation";
+import {
+  showLayer,
+  hideLayer,
+  showDialog,
+  closeDialog,
+  reveal,
+  settle,
+} from "@/components/ui/motion";
+import { field } from "../spatial/scene.js";
+if (PUBLIC_DEMO && !/^#demo(100|300|1000)?$/.test(location.hash))
+  history.replaceState(null, "", "#demo");
+import { searchArchive as retrieve } from "./search.js";
+const searchArchive = (q, ds) =>
+  retrieve(
+    q,
+    ds,
+    demo
+      ? async () => {
+          throw Error("Offline");
+        }
+      : undefined,
+  );
 import { pair, rebuild } from "./graph.js";
 import icons from "./icons.js";
 const $ = (q) => document.querySelector(q),
@@ -32,7 +59,8 @@ window.addEventListener("hashchange", () => {
   if (location.hash !== hashAtStart) location.reload();
 });
 async function api(key, b = {}) {
-  if (demo) return (await import("./demo.js")).demoApi(key, b, buckets);
+  if (PUBLIC_DEMO || demo)
+    return (await import("./demo.js")).demoApi(key, b, buckets);
   try {
     let r = await fetch("/" + key, {
       method: "POST",
@@ -59,25 +87,24 @@ async function api(key, b = {}) {
 }
 function notice(t) {
   let el = $("aside");
-  (modal.open ? modal : document.body).append(el);
+  (modal.open && !modal.dataset.closing ? modal : document.body).append(el);
   el.textContent = t;
   clearTimeout(timer);
   timer = setTimeout(() => (el.textContent = ""), 5500);
 }
 function close() {
   document.body.append($("aside"));
-  modal.close();
+  closeDialog(modal, () => modal.close());
 }
 modal.oncancel = (e) => {
   e.preventDefault();
   close();
 };
 function popup(title, html) {
-  close();
   modal.innerHTML =
     `<div class="row spread"><h2 id="dialog-title">${esc(title)}</h2>${btn("Close", "", "x")}</div>` +
     html;
-  modal.showModal();
+  showDialog(modal);
 }
 const nav = {
   Universe: "Explore",
@@ -85,7 +112,8 @@ const nav = {
   Connections: "Connections",
   Insights: "Insights",
   Reports: "Reports",
-  Ask: "Ask",
+  Ask: "Ask your dreams",
+  Timeline: "Timeline",
   Settings: "Settings",
 };
 const record = () =>
@@ -95,18 +123,13 @@ const record = () =>
     "feather",
     "primary",
   );
-const navigation = () =>
-  Object.entries(nav)
-    .map(([k, v]) => btn(k, v, "", page === k ? "current" : ""))
-    .join("");
 function header() {
   document.body.dataset.page = page;
   document.body.dataset.demo = demo;
-  $("header").innerHTML =
-    `<button data-a="Switch" class="workspace" aria-label="Switch archive"><b>ONEIR</b><span>${demo ? "Demo archive" : "My archive"}</span>⌄</button>` +
-    (page === "Universe" || page === "Record"
-      ? ""
-      : `<nav>${navigation()}</nav>`);
+  if (!$("#destinations"))
+    $("header").innerHTML =
+      `<button data-a="Switch" class="workspace" aria-label="Switch archive"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4.6"/></svg><b>ONEIR</b><span>${demo ? "Demo archive" : "My archive"}</span>${icon("chevron-right")}</button><div id="destinations"></div><div id="compose"></div>`;
+  navigation(page, nav, !!S.drafts.new);
 }
 function go(p, id) {
   close();
@@ -132,10 +155,22 @@ function go(p, id) {
   document.documentElement.dataset.theme = (
     S.prefs.appearance || "Dark"
   ).toLowerCase();
-  document.body.className = p === "Universe" ? "space" : "";
-  window.scrollTo(0, 0);
+  if (document.documentElement.dataset.theme === "system")
+    document.documentElement.dataset.theme = matchMedia(
+      "(prefers-color-scheme:light)",
+    ).matches
+      ? "light"
+      : "dark";
+  document.documentElement.dataset.opaque = String(
+    S.prefs.material === "Opaque",
+  );
+  document.body.className = ["Universe", "Timeline"].includes(p) ? "space" : "";
+  settle(main);
+
   main.innerHTML = "";
+  release();
   views[p](id);
+  window.scrollTo(0, 0);
   if (p !== "Record") {
     const heading = main.querySelector("h1");
     if (heading) {
@@ -144,17 +179,7 @@ function go(p, id) {
     }
   }
   if (S.warning) notice(S.warning);
-  if (
-    p !== "Universe" &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    main.animate(
-      [
-        { opacity: 0.45, transform: "translateY(5px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 170, easing: "ease-out" },
-    );
+  if (!document.body.classList.contains("space")) reveal(main);
 }
 function home(id) {
   universe(id);
@@ -282,7 +307,7 @@ const actions = { Close: close, Record: (id) => go("Record", id) };
 actions.Switch = () =>
   popup(
     "Choose archive",
-    btn("Personal", "My archive") +
+    (PUBLIC_DEMO ? "" : btn("Personal", "My archive")) +
       btn("Demo", "Demo archive · 30") +
       "<p>Fictional archives · Changes stay in this browser.</p>" +
       [100, 300, 1000].map((n) => btn("Preset:" + n, n + " dreams")).join(""),
@@ -292,7 +317,6 @@ function switchTo(hash) {
   flush();
   saveQueue.then(() => {
     location.hash = hash;
-    location.reload();
   });
 }
 actions.Preset = (n) => switchTo("#demo" + n);
@@ -308,6 +332,16 @@ document.onclick = (e) => {
   let a = e.target.closest("[data-a]")?.dataset.a;
   if (!a) return;
   let [k, id] = a.split(":");
+  if (
+    ["Universe", "Timeline"].includes(page) &&
+    ["Universe", "Timeline"].includes(k) &&
+    page !== k &&
+    $("#map")
+  ) {
+    actions.Time();
+    return;
+  }
+  if (k === "Timeline" && page === "Timeline") return;
   if (k === "Read") {
     close();
     if (page === "Universe") actions.Locate(id);
@@ -329,7 +363,23 @@ document.onkeydown = (e) => {
     actions.Search();
   }
 };
-const views = { Universe: home, Record: editor };
+const views = {
+  Universe: home,
+  Record: editor,
+  Timeline: () => {
+    universe();
+    actions.Time();
+  },
+};
+views.Index = () => {
+  shell(
+    "Dream index",
+    '<form id="index-filter">' +
+      searchBox() +
+      '</form><div id="index-list"></div>',
+  );
+  filter($("#index-filter"), (ds) => ($("#index-list").innerHTML = list(ds)));
+};
 async function boot() {
   main.innerHTML = '<article><p role="status">Opening archive…</p></article>';
   S = await api("state");
@@ -344,8 +394,10 @@ const item = (d) =>
   `<button class="item" data-a="Read:${esc(d.id)}"><small>${esc(d.date)} · ${esc(d.time || "Time unknown")} ${S.drafts[d.id] ? " · Draft" : ""}</small><h3>${esc(title(d))}</h3><p>${esc(d.text.slice(0, 128))}${d.text.length > 128 ? "…" : ""}</p></button>`;
 const list = (ds) =>
   ds.length ? ds.map(item).join("") : "<p>No matching records.</p>";
-function shell(t, body, action = record()) {
-  main.innerHTML = `<article><div class="row spread wrap"><h1>${esc(t)}</h1>${action}</div>${body}</article>`;
+function shell(t, body, action = "") {
+  main.innerHTML = `<article><div class="row spread wrap"><h1></h1>${action}</div>${body}</article>`;
+  release();
+  heading(main.querySelector("h1"), t);
 }
 function searchBox() {
   return `<input id="q" type="search" placeholder="Search dreams…" aria-label="Search dreams"><details><summary>Filters</summary><div class="grid">${input("from", "From", "", "date") + input("to", "Through", "", "date") + keys.map((k) => input(k, labels[k])).join("")}</div></details>`;
@@ -399,7 +451,7 @@ views.Journal = () => {
             (start
               ? `<h2>${new Date(d.date + "T12:00").toLocaleDateString("en", { month: "long", year: "numeric" })}</h2>`
               : "") +
-            `<button class="entry" data-a="Read:${d.id}"><time>${d.date.slice(-2)}<small>${new Date(d.date + "T12:00").toLocaleDateString("en", { weekday: "short" })}</small></time><span><strong>${esc(title(d))}</strong><p>${esc(d.text.slice(0, 110))}…</p></span><small>${esc(d.during || d.themes || "")} ↗</small></button>`
+            `<button class="entry" data-a="Read:${d.id}"><time>${d.date.slice(-2)}<small>${new Date(d.date + "T12:00").toLocaleDateString("en", { weekday: "short" })}</small></time><span><strong>${esc(title(d))}</strong><p>${esc(d.text.slice(0, 110))}…</p></span><small>${esc(d.during || d.themes || "")} ${icon("chevron-right")}</small></button>`
           );
         })
         .join("") || "<p>No matching dreams.</p>";
@@ -492,7 +544,7 @@ views.Settings = () => {
     "Settings",
     `<form id="prefs"><h2>Personal profile</h2>${input("name", "Name", p.name, "text", "required")}
  <h2>Appearance</h2>${select("appearance", "Color scheme", p.appearance || "Dark", ["System", "Light", "Dark"])}
- <h2>Map and navigation</h2><details><summary>Reviewed connections</summary>${
+ ${select("material", "Panel transparency", p.material || "System", ["System", "Opaque"])}<h2>Map and navigation</h2><details><summary>Reviewed connections</summary>${
    Object.entries(p.decisions || {})
      .filter(([, v]) => v !== "auto")
      .map(([k, v]) =>
@@ -515,7 +567,7 @@ views.Settings = () => {
  ${input("model", "Ollama model", p.model, "text", demo ? "disabled" : 'list="models"')}<datalist id="models"></datalist></details>
  <h2>Storage</h2>${input("keep", "Local backup retention", p.keep, "number", 'min="3" required')}
  <button class="primary">Save settings</button></form>
- <section><h2>Demonstration archive</h2>${btn(demo ? "Personal" : "Demo", demo ? "Return to my archive" : "Open demo archive") + (demo ? btn("ResetDemo", "Reset fictional records") : "")}</section><section ${demo ? "hidden" : ""}><h2>Backup and recovery</h2>
+ <section><h2>Demonstration archive</h2>${btn("Switch", "Switch archive") + (demo ? btn("ResetDemo", "Reset fictional records") : "")}</section><section ${demo ? "hidden" : ""}><h2>Backup and recovery</h2>
  <p>Last verified local copy · ${esc(S.backup || "None")}</p><p>Encrypted destination · ${S.external ? "Configured" : "Not configured"}</p>
  <p>Keep an independent copy on a separate device. See README for encryption, restoration and JSON import. Exports contain private plaintext.</p>
  <div class="row wrap">${btn("Backup", "Back up now", "shield-check", "outline") + btn("Export", "Full JSON", "download") + btn("Markdown", "Markdown", "download")}</div>
@@ -580,7 +632,19 @@ actions.Category = (i) => views.Connections(Number(i));
 views.Connections = (index = 0) => {
   shell(
     "Connections",
-    `<div class="tabs">${keys.map((k, i) => btn("Category:" + i, ["People", "Places", "Objects", "Themes", "Emotions", "Waking"][i])).join("")}</div><div id="entities"></div>`,
+    `<div class="tabs">${keys.map((k, i) => btn("Category:" + i, ["People", "Places", "Objects", "Themes", "Emotions", "Waking"][i])).join("")}</div><div id="folders"></div><div id="entities"></div>`,
+  );
+  const groups = buckets(S.dreams, keys[index]);
+  collections(
+    $("#folders"),
+    groups
+      .slice(0, 3)
+      .map(([name, ds]) => [
+        name,
+        ds.map((d) => ({ id: d.id, title: title(d), date: d.date })),
+      ]),
+    (id) => go("Universe", id),
+    (i) => popup(groups[i][0], list(groups[i][1])),
   );
   let html = [keys[index]]
     .map((k) => {
@@ -781,6 +845,7 @@ views.Insights = () => {
       ? `<div class="row wrap">${btn("SaveIssue", "Save report", "plus", "primary") + btn("Download", "Export", "download")}</div>` +
         publication(currentReport)
       : "<p>No records in this period.</p>";
+    reveal($("#issue"));
   }
   actions.Range = (t) => {
     for (const button of f.querySelectorAll("button"))
@@ -838,6 +903,7 @@ views.Ask = () => {
     e.preventDefault();
     const q = form.firstChild.value,
       answer = $("#answer");
+    answer.setAttribute("aria-busy", "true");
     let r =
       /appear together|most common themes|emotional content changed|resemble the one|similar to last night/i.test(
         q,
@@ -854,25 +920,26 @@ views.Ask = () => {
         )
         .join("")}</section>`,
     );
+    answer.removeAttribute("aria-busy");
+    reveal(answer.firstElementChild);
     form.reset();
   };
 };
-import { field } from "./field.js";
-import { showLayer, hideLayer } from "./motion.js";
+
 function universe(id) {
   const count = S.dreams.length;
   main.innerHTML = `<canvas id="map"></canvas><canvas id="touch" tabindex="0" aria-label="Dream map. Brackets select dreams, arrows pan, plus and minus zoom."></canvas>
- <div id="dock"><div class="searchline">${btn("Menu", "Explore", "menu", "", "Navigation")}<input type="search" id="query" placeholder="Search dreams" aria-label="Search dreams" autocomplete="off">${btn("Filter", "Filters")}</div>
+ <div id="dock"><div class="searchline">${btn("Index", "", "search", "", "Dream index")}<input type="search" id="query" placeholder="Search dreams" aria-label="Search dreams" autocomplete="off">${btn("Filter", "Filters")}</div>
  <nav hidden>${Object.entries(nav)
    .map(([k, t]) => btn(k, t))
    .join("")}</nav><div id="matches" hidden></div></div>
  ${count ? "" : `<div id="first"><h1>Your first dream.</h1>${record()}</div>`}
  <div id="reader" hidden></div>
- ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">←</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Fit map")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Time", "Timeline") + btn("Legend", "Key") + btn("Record", S.drafts.new ? "Resume draft" : "Record", "feather", "primary")}</footer>` : ""}`;
+ ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">${icon("arrow-left")}</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Fit map")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Legend", "Key")}</footer>` : ""}`;
   const dock = $("#dock"),
     query = $("#query"),
     results = $("#matches"),
-    menu = $("nav"),
+    menu = $("#dock nav"),
     reader = $("#reader"),
     touch = $("#touch");
   let source,
@@ -992,8 +1059,11 @@ function universe(id) {
         go("Universe", start.id);
       };
     };
+    if (!reader.hidden) reveal(reader.querySelector(".prose"));
     reader.scrollTop = 0;
     showLayer(reader);
+    reader.setAttribute("aria-label", "Dream reader");
+    reader.setAttribute("role", "region");
     document.body.classList.add("reading");
     scene.select(d);
     actions.Explore = () => select(d, true);
@@ -1022,7 +1092,7 @@ function universe(id) {
     document.body.classList.remove("reading");
     scene.close();
     source = null;
-    touch.focus();
+    (touch.hidden ? $("#map") : touch).focus();
   };
   actions.Nearby = (id) => select(find(id), false);
   actions.Menu = () => {
@@ -1032,33 +1102,22 @@ function universe(id) {
     else hideLayer(menu);
   };
   actions.Time = () => {
-    $("[data-a=Time]").textContent = scene.toggle() ? "Map" : "Timeline";
+    page = scene.toggle() ? "Timeline" : "Universe";
+    header();
+    reveal($("#touch").hidden ? $("#map") : $("#touch"));
   };
   actions.Previous = () => scene.back();
   actions.Legend = () =>
     popup(
       "Map key",
-      `<p>Color follows the first recorded theme. Uncategorized entries use lucid, nightmare or neutral colors.</p><div class="key">${Object.entries(
-        {
-          Water: "#6bbfff",
-          Travel: "#ab99ff",
-          School: "#7ad9c7",
-          "Home / family": "#ffc785",
-          Flight: "#f59ecc",
-          Danger: "#ff7d6e",
-          Friendship: "#debbf7",
-          Exploration: "#96cff7",
-          Music: "#f0b0d9",
-        },
-      )
-        .map(([k, c]) => `<span><i style="background:${c}"></i>${k}</span>`)
-        .join(
-          "",
-        )}</div><p>Solid links are confirmed. Dotted links show shared details. Longer dashes indicate similar descriptions. Pink indicates a shared person label. Cluster captions count recurring labels within a group. Nearby positions alone carry no meaning. XYZ shows orientation only.</p><p>Drag to orbit. Shift-drag to pan. Pinch or scroll to zoom.</p>`,
+      `<p>Each bright core represents one dream. The surrounding particles show movement and density. They aren’t additional records.</p><p>Color follows a theme or a recurring motif. Choose a label to zoom in, or select a core to read. Related dreams appear in the reading panel. Nearby positions alone carry no meaning.</p><p>Drag to orbit. Shift-drag to pan. Pinch or scroll to zoom. Use the arrow keys to select dreams. XYZ shows orientation.</p>`,
     );
   actions.In = () => scene.zoom(1.35);
   actions.Out = () => scene.zoom(0.74);
-  actions.Fit = () => scene.fit();
+  actions.Fit = () => {
+    if (!reader.hidden && !reader.inert) actions.Exit();
+    scene.fit();
+  };
   actions.Filter = () => {
     popup(
       "Filter dreams",
@@ -1092,6 +1151,7 @@ function universe(id) {
           )
           .join("") || "<p>No matching dreams.</p>");
       showLayer(results);
+      reveal(results.firstElementChild);
     }
     show(
       subset.filter((d) => title(d).toLowerCase().includes(q.toLowerCase())),
@@ -1106,7 +1166,7 @@ function universe(id) {
   actions.Locate = (id) => {
     query.value = "";
     select(find(id), true);
-    touch.focus();
+    (touch.hidden ? $("#map") : touch).focus();
   };
   query.onfocus = search;
   query.oninput = search;
@@ -1131,6 +1191,7 @@ function universe(id) {
     }
   };
   touch.addEventListener("pointerdown", collapse);
+  $("#map").addEventListener("pointerdown", collapse);
   const keysMap = (e) => {
     if (modal.open) return;
     if (e.key === "Escape") {
@@ -1143,6 +1204,8 @@ function universe(id) {
   window.addEventListener("keydown", keysMap);
   cleanup = () => {
     clearTimeout(retract);
+    clearTimeout(pending);
+    clearTimeout(preview);
     scene.dispose();
     window.removeEventListener("keydown", keysMap);
   };

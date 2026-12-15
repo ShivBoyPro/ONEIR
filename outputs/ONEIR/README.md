@@ -6,11 +6,11 @@ ONEIR is a private dream archive for macOS. It includes a relationship map, chro
 
 Use Node.js 22.20 or newer. Double-click **Start.command** to open the app at [127.0.0.1:4731](http://127.0.0.1:4731/). From Terminal, run `node server.mjs` in this directory and open the same address. No package install or API key is required.
 
-Choose **New dream** to set your name and start the first entry. Date and narrative are enough. The app uses the local date by default. Keep the Terminal window open while using ONEIR. Stop it with Control-C. Keep the data folder independent from the app when replacing the source with an updated release.
+Choose **Record** to set your name and start the first entry. Date and narrative are enough. The app uses the local date by default. Keep the Terminal window open while using ONEIR. Stop it with Control-C. Keep the data folder independent from the app when replacing the source with an updated release.
 
-- On the map, drag to pan, pinch or use + and − to zoom, and select a point to preview its entry. The map accepts arrow keys, 0 to fit, [ and ] to change the selected dream, and Enter to read it. **Archive** gives the same entries in a chronological list.
+- On the map, use the controls described under Particle interface below.
 - Press N to write, / to search, or Command-Enter in the editor to save. Wait for **Draft saved** before a planned shutdown.
-- Select individual records in **Archive → Explore connections** to rename or remove tags. Assign the same canonical label only to records you want grouped. Use **Confirmed connections** in the editor to link individual dreams.
+- Select individual records in **Connections** to rename or remove tags. Assign the same canonical label only to records you want grouped. Use **Confirmed connections** in the editor to link individual dreams.
 - Settings offers System, Light and Dark appearance, retention and export. Insights supports a custom range and calendar presets, with comparisons to the preceding equal-length period. Saved reports retain the cited revision numbers.
 - Search finds terms and filters, while **Ask the archive** supports specific question patterns with links to records. Plain keywords also work.
 
@@ -68,3 +68,20 @@ See [the advanced revision](ADVANCED.md) for search, layout controls and evaluat
 ## Optional phone bridge
 
 The bridge requires a separately provisioned local work/phone-access directory at the repository root with config.json (address, port and password), server.key and server.pem. No device certificates or credentials ship with the repository. The bridge is configured for the 10.0.0.x subnet. Keep this directory private. Run Phone.command only on a trusted network. The login grants full access to the running archive.
+
+## Particle interface
+
+Open the dream index using the search icon. Choose the ONEIR mark to switch archives. Drag to orbit, Shift-drag to pan, scroll or pinch to zoom, and choose Fit or press 0 with the map focused to return to the overview. Use the bottom dock to switch between Explore, Journal, Timeline, Connections, Insights, Reports, Ask and Settings. Choose Record to write. Use View all below a folder to reach records outside the fan.
+
+The checked-in browser bundle runs without installing packages. For frontend development use Node 22.20 or later, then run the following from this directory.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npx tsc --noEmit
+npm test
+npx playwright install chromium
+npm run test:ui
+```
+
+The regression suite starts its own local server and temporary database. It saves only synthetic evidence in artifacts/. The Cloudflare demo uses node build.mjs --fictional and the dist-fictional/ allowlist. Never serve this whole directory publicly.

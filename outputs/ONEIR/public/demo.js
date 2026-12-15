@@ -8,7 +8,9 @@ let db;
 function open() {
   return new Promise((resolve, reject) => {
     let r = indexedDB.open(
-      "oneir-fiction-v1" + (size === 30 ? "" : "-" + size),
+      (typeof PUBLIC_DEMO !== "undefined" && PUBLIC_DEMO
+        ? "oneir-studies-cosmos-v1"
+        : "oneir-fiction-v1") + (size === 30 ? "" : "-" + size),
       1,
     );
     r.onupgradeneeded = () => r.result.createObjectStore("demo");

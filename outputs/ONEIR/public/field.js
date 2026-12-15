@@ -252,7 +252,7 @@ export function field({
     else if (detail > 0.88 && detail < 1.38) level = 2;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const light = getComputedStyle(document.body).color === "rgb(24, 24, 24)",
+    const light = document.documentElement.dataset.theme==="light",
       ink = light ? "#181818" : "#eaeaea";
     ctx.font = "13px Inter, sans-serif";
     ctx.textAlign = "center";

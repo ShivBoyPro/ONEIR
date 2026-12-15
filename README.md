@@ -4,7 +4,7 @@ A local-first dream journal for macOS with a spatial map, private search and a f
 
 ## Run the application
 
-With Node.js 22.13 or newer, run these commands from the repository root.
+With Node.js 22.20 or newer, run these commands from the repository root.
 
 ```sh
 cd outputs/ONEIR

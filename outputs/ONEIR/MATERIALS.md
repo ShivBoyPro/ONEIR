@@ -1,0 +1,5 @@
+# Matte optical surfaces
+
+The spatial canvas uses near-black. Search, zoom, dock and recording use a smoked surface with 78% coverage, a thin inset edge and a restrained shadow. Reading surfaces and menus increase coverage to 96%. The recording button alone uses the supplied turbulence and displacement chain, with displacement reduced from 70 to 7 and final blur reduced to 2. Each React instance has a unique filter ID. Its glyph and label sit above the refraction layer. Unsupported backdrop filters retain the base surface. No metallic variants are included.
+
+Settings → Panel transparency → Opaque and the system reduced-transparency preference disable lens distortion and replace the translucent control backgrounds. The supplied folder uses its own smoked front, generated artwork, lighting and file elevation. Check contrast with the map moving behind controls and with both appearance modes.

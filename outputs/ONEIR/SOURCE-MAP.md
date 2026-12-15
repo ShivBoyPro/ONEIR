@@ -1,0 +1,18 @@
+# Production source map
+
+The four implementations came from the owner's ONEIR-21st-dev-component-prompts.txt export from [21st.dev](https://21st.dev/). The line numbers below use the original text. Only the named component blocks were imported. The export did not identify a publisher or separate license for each block.
+
+| Original | Integration | Adaptation |
+| --- | --- | --- |
+| MinimalistDock, lines 21–174 | components/ui/minimal-dock.tsx | Bind native buttons to real routes. Include keyboard focus and current state. Remove demo page and reflected row. |
+| FlipText, 224–431 and 459–467 | components/ui/flip-text.tsx, public/style.css, build.mjs | Type React 18 refs and register motion-safe Tailwind animation. Use [Corsair hooks](https://github.com/KevinGirelli/corsair-ui/tree/main/registry/default/hooks) use-entrance.ts and use-in-view.ts with local imports. See CORSAIR-LICENSE. |
+| GlassFolder, 504–1829 | components/ui/glass-folder-cards.tsx | Remove sample data and disable independent add actions. Bind the three largest groups of the selected Connections category to current records. View all opens every member. All groups remain listed below. |
+| LiquidButton and GlassFilter, 1931–1937 and 1991–2107 | components/ui/liquid-glass-button.tsx | Keep the button, variant helper and SVG displacement. Remove unused Slot path, generic and metallic buttons. Isolate the lens. |
+| React host | components/ui/navigation.tsx and lib/utils.ts | Mount and release roots with existing page lifecycles. Keep native forms and state. |
+| [Cineverse](https://github.com/ShivBoyPro/cineverse/tree/fb520fe0dcfe6adfca75aef6f6404c33617d6c2d/public) galaxy.js, galaxy-field.js, stellar-renderer.js, theme.js and motion.js | spatial/ files of the same names via Studies/Hybrid/Motion/cine | Owner project reuse. Keep regions, projection, pick grid, camera, labels, palette, hash, config and core shader. Remove movie population limits and bloom. |
+| Studies/design-references/cosmos/framing.js and archive/scene.js, Hybrid/Motion/plane.js | spatial/framing.js, scene.js and plane.js | Derive bounds from active records, preserve each saved XYZ at a uniform world scale, reuse original public/field.js for timeline and fallback. No Studies fixtures in production. |
+| [Three.js](https://github.com/mrdoob/three.js) r180 and OrbitControls | spatial/current.js | ONEIR atmospheric shader and adaptive budget, separate from semantic data. The supplied sphere informs distribution, the second image informs contrast. |
+| [Motion](https://github.com/motiondivision/motion) via Studies/design-references/cosmos/archive/motion.js | components/ui/motion.js | Interruptible local transitions. See MOTION.md. |
+| public/app.js, public/style.css, public/index.html | production entry and native controls | Bind navigation, archive selection, index, folders, reader and preferences to the existing application. Local production server, storage and analysis remain unchanged. |
+
+Runtime dependency notices are in THIRD-PARTY.txt. Public Pages uses the same frontend compiled with fictional transport only. Launch the local server for SQLite, recovery, private search and model access.

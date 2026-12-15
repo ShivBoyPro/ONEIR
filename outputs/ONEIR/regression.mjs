@@ -1,0 +1,214 @@
+import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+import { mkdtemp, mkdir, rename } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+const home = await mkdtemp(join(tmpdir(), "oneir-regression-"));
+const out = "artifacts";
+await mkdir(out, { recursive: true });
+const port = String(20000 + (process.pid % 30000));
+const server = spawn(process.execPath, ["server.mjs"], {
+  env: {
+    PATH: process.env.PATH,
+    HOME: home,
+    ONEIR_HOME: join(home, "archive"),
+    PORT: port,
+  },
+  stdio: ["ignore", "pipe", "inherit"],
+});
+const base = "http://127.0.0.1:" + port + "/";
+const browser = await chromium.launch({
+  args: ["--enable-unsafe-swiftshader"],
+});
+const errors = [];
+try {
+  for (const [width, height] of [
+    [1440, 900],
+    [820, 1180],
+    [390, 844],
+  ]) {
+    const viewport = { width, height };
+    const p = await browser.newPage({
+      viewport,
+      hasTouch: width < 1000,
+      ...(width === 1440 ? { recordVideo: { dir: out, size: viewport } } : {}),
+    });
+    p.on("pageerror", (e) => {
+      console.log(e.stack);
+      errors.push(e.message);
+    });
+    p.on("console", (m) => {
+      if (m.type() === "error") {
+        console.log(m.text().slice(0, 400));
+        errors.push(m.text().slice(0, 80));
+      }
+    });
+    p.setDefaultTimeout(11000);
+    await p.addInitScript(() => {
+      window.ONEIR_FRAME_TEST = true;
+      document.addEventListener("archive-frame", (e) => {
+        window.g = e.detail;
+        window.framesDrawn = (window.framesDrawn || 0) + 1;
+      });
+    });
+    const click = async (sel) =>
+      width < 1000
+        ? p.locator(sel).first().tap()
+        : p.locator(sel).first().click();
+    const nav = (k) => click(".primary-nav [data-a=" + k + "]");
+    const shot = async (n) => {
+      await p.waitForTimeout(420);
+      await p.screenshot({ path: out + "/" + width + "-" + n + ".png" });
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+        n + " overflows",
+      );
+    };
+    const fit = async (count) => {
+      await p.waitForFunction(
+        (n) => window.g?.points.length === n && !g.flying,
+        count,
+      );
+      const data = await p.evaluate(() => {
+        const v = g.viewport(),
+          ps = g.points.map((_, i) => g.project(g.position(i)));
+        return {
+          clipped: ps.filter(
+            (p) =>
+              p.x < v.left ||
+              p.x > v.right ||
+              p.y < v.top ||
+              p.y > v.bottom ||
+              Math.abs(p.z) > 1,
+          ).length,
+          view: g.camera.position.toArray().concat(g.controls.target.toArray()),
+          cores: g.displayedCount,
+        };
+      });
+      assert.equal(data.cores, count);
+      assert.equal(data.clipped, 0);
+      return data.view;
+    };
+    await p.goto(base + "#demo");
+    const first = await fit(30);
+    await shot("explore");
+    await click("[data-a=In]");
+    await p.waitForTimeout(160);
+    await click("[data-a=Fit]");
+    assert.deepEqual(await fit(30), first);
+    await p.reload();
+    await fit(30);
+    const point = await p.evaluate(() =>
+      g.points
+        .map((_, i) => g.project(g.position(i)))
+        .find(({ x, y }) => document.elementFromPoint(x, y) === g.canvas),
+    );
+    if (width < 1000) await p.touchscreen.tap(point.x, point.y);
+    else await p.mouse.click(point.x, point.y);
+    await p.waitForSelector("#reader h1");
+    await click("[data-a=Exit]");
+    await fit(30);
+    await p.locator("#map").focus();
+    await p.keyboard.press("ArrowRight");
+    await p.waitForSelector("#reader h1");
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("#reader", { state: "hidden" });
+    await fit(30);
+    await p.fill("#query", "ocean");
+    await p.waitForSelector("#matches button");
+    await shot("search");
+    await click("#matches button");
+    await shot("reader");
+    await click("[data-a=More]");
+    await p.waitForSelector("#extra section");
+    await click("[data-a=Exit]");
+    await click("[data-a=Filter]");
+    await p.fill("dialog #q", "ocean");
+    await click("dialog .primary");
+    await p.waitForSelector("dialog", { state: "hidden" });
+    await nav("Timeline");
+    await shot("timeline");
+    await nav("Universe");
+    await click("[data-a=Index]");
+    await shot("index");
+    await nav("Journal");
+    await shot("journal");
+    await nav("Connections");
+    await p.waitForTimeout(550);
+    await click(".gf-hit");
+    await shot("folders");
+    assert(await p.locator(".gf-root").first().getAttribute("data-open"));
+    await click("#folders section>button");
+    await p.waitForSelector("dialog .item");
+    assert((await p.locator("dialog .item").count()) > 4);
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("dialog", { state: "hidden" });
+    await nav("Ask");
+    await click('[data-a="Example:0"]');
+    await p.waitForSelector("#answer section");
+    await shot("ask");
+    await nav("Insights");
+    await shot("insights");
+    await click("[data-a=SaveIssue]");
+    await shot("reports");
+    await nav("Settings");
+    await shot("settings");
+    await click(".workspace");
+    await click('[data-a="Preset:1000"]');
+    await fit(1000);
+    await shot("1000");
+    const fps = await p.evaluate(async () => {
+      let start = performance.now(),
+        n = window.framesDrawn;
+      await new Promise((r) => setTimeout(r, 2200));
+      return ((window.framesDrawn - n) * 1000) / (performance.now() - start);
+    });
+    console.log(width, "1000 cores, rendered fps", fps.toFixed(1));
+    await p.setViewportSize({ width: width - 26, height: height - 32 });
+    await p.waitForTimeout(180);
+    await fit(1000);
+    await p.setViewportSize(viewport);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.goto(base + "index.html");
+    await click("#compose button");
+    if (width === 1440) {
+      await p.fill("#setup input", "Test only");
+      await click("#setup button");
+    }
+    await p.fill("#edit .title", "Moon crossing " + width);
+    await p.fill(".story", "The train was crossing an ocean at night.");
+    await shot("record");
+    await click("#edit button.primary");
+    await p.waitForSelector("#reader h1");
+    await click('[data-a^="Record:"]');
+    await p.fill(".story", "The train crossed the ocean twice.");
+    await click("#edit button.primary");
+    await p.waitForSelector('#reader .prose:text("twice")');
+    await click("[data-a=Exit]");
+    await nav("Settings");
+    await p.selectOption("[name=material]", "Opaque");
+    await click("#prefs .primary");
+    await p.waitForSelector("html[data-opaque=true]");
+    await click("[data-a=Backup]");
+    await p.waitForSelector('aside:text("verified")');
+    const [file] = await Promise.all([
+      p.waitForEvent("download"),
+      click("[data-a=Export]"),
+    ]);
+    assert(file.suggestedFilename().endsWith(".json"));
+    await p.reload();
+    await nav("Journal");
+    await p.waitForSelector('#library .entry:has-text("twice")');
+    const video = p.video();
+    await p.close();
+    if (video) await rename(await video.path(), out + "/walkthrough.webm");
+    console.log(width, "passed");
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  server.kill();
+  await browser.close();
+}
