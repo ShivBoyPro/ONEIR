@@ -8,9 +8,9 @@ Use fictional fixtures only for browser testing and external design review. Keep
 
 Before completing any frontend change, capture before and after at all three viewports with visual-tests. Inspect screenshots side by side against the approved implementation or source demonstration. Exercise affected actions with real input, including keyboard and touch where relevant. Record viewport, reference revision, intentional differences and unresolved defects in the review. A successful capture is evidence for manual review.
 
-## GitHub workflow
+## GitHub and Cloudflare workflow
 
-Publish completed ONEIR code changes to the private GitHub repository at https://github.com/ShivBoyPro/ONEIR. Use the active review branch and verify the remote commit before reporting completion. Sync this isolated Studies checkout into the publication checkout when needed. Treat pushes as the default unless the user directs otherwise. Keep unapproved work on its review branch and exclude personal records, credentials and local-only artifacts.
+Publish completed ONEIR code changes to the private GitHub repository at https://github.com/ShivBoyPro/ONEIR. Use the active review branch and verify the remote commit before reporting completion. Sync this isolated Studies checkout into the publication checkout when needed. After pushing, rebuild the fictional archive with `node build.mjs` and `node package-pages.mjs` from `design-references/cosmos/archive`. Deploy only the generated allowlisted folder to the existing `oneir-studies` Cloudflare Pages project from branch `codex/ui-reset`. Open https://oneir-studies.pages.dev/ and verify the updated build before reporting completion. Follow explicit user exceptions and report any blocked push or deployment. Keep unapproved work on its review branch and exclude personal records, credentials and local-only artifacts.
 
 ## Motion and materials
 
