@@ -16,3 +16,7 @@ The four implementations came from the owner's ONEIR-21st-dev-component-prompts.
 | public/app.js, public/style.css, public/index.html | production entry and native controls | Bind navigation, archive selection, index, folders, reader and preferences to the existing application. Local production server, storage and analysis remain unchanged. |
 
 Runtime dependency notices are in THIRD-PARTY.txt. Public Pages uses the same frontend compiled with fictional transport only. Launch the local server for SQLite, recovery, private search and model access.
+
+## Explore overview
+
+The supplied white sphere image (f7e8924b) guides the polar density, monochrome falloff and black background in spatial/current.js, spatial/stellar-renderer.js and public/style.css. The sphere is rendered procedurally. spatial/framing.js fits its silhouette to the active archive and spatial/galaxy.js defers map labels until zoom. No reference image is shipped.

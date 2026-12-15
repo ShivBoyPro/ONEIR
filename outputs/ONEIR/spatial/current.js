@@ -16,7 +16,7 @@ export function current(g) {
   const radius = Math.max(1, g.worldSphere.radius);
   const count = position.count;
   const geometry = new BufferGeometry();
-  const capacity = Math.min(85000, count * 2300);
+  const capacity = Math.min(85000, Math.max(24000, count * 2300));
   const randomData = [],
     centers = [],
     tints = [],
@@ -65,6 +65,10 @@ export function current(g) {
   const pointer = new Vector2(-3, -3),
     target = pointer.clone();
   const uniforms = {
+    center: { value: g.worldSphere.center.clone() },
+    radius: { value: radius },
+    shell: { value: 1 },
+    diameter: { value: 1 },
     pointer: { value: pointer },
     clock: { value: 0 },
     aspect: { value: 1 },
@@ -83,6 +87,8 @@ export function current(g) {
  attribute float weight;
  attribute vec4 scatter;
  uniform vec2 pointer;
+ uniform vec3 center;
+ uniform float radius,shell,diameter;
  uniform float clock,aspect,spread,ratio,range,gain;
  varying vec3 hue;
  varying float power;
@@ -93,15 +99,29 @@ export function current(g) {
    q.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*q.xy;
    vec3 wave=sin(q.yzx*2.2+phase+t)+.38*sin(q.zxy*4.3-t*1.4);
    q+=.26*wave+.19*sin(q.xyz*2.+t+phase);
-   vec4 eye=modelViewMatrix*vec4(position+q*spread*weight,1.);
+   // Gaussian pairs give a uniform azimuth. Bias latitude toward both poles.
+   float latitude=1.57*(1.-exp(-.84*abs(scatter.z)));
+   float az=atan(scatter.y,scatter.x)+t*(.25+.12*cos(latitude*4.));
+   float grain=fract(scatter.x*537.1+scatter.z*123.43);
+   float ripple=.006*sin(az*4.+t+latitude*7.)*sin(latitude)+.005*sin(t*2.+scatter.y);
+   vec3 unit=vec3(sin(latitude)*cos(az),sign(scatter.z)*cos(latitude),sin(latitude)*sin(az));
+   vec3 surface=center+unit*radius*(.981+.022*(sin(scatter.y*94.)+cos(scatter.z*117.))+ripple);
+   vec4 eye=modelViewMatrix*vec4(mix(position+q*spread*weight,surface,shell),1.);
    vec4 clip=projectionMatrix*eye;
    vec2 delta=(clip.xy/max(.01,clip.w)-pointer)*vec2(aspect,1.);
-   clip.xy+=delta/vec2(aspect,1.)*.32*exp(-dot(delta,delta)*48.)*clip.w;
+   clip.xy+=delta/vec2(aspect,1.)*mix(.32,.085,shell)*exp(-dot(delta,delta)*48.)*clip.w;
    gl_Position=clip;
    float depth=clamp(range/max(.01,-eye.z),.45,2.);
    gl_PointSize=ratio*clamp((1.95+.69*sin(scatter.z*14.))*depth,1.,4.);
    hue=${light ? "tint*.34" : "mix(tint,vec3(.87,.96,1.),.38)"};
    power=gain*weight*depth*exp(-r*r*.34)*(.68+.22*sin(phase+q.x+t));
+   float scale=clamp(diameter/326.,.72,2.);
+   gl_PointSize=mix(gl_PointSize,ratio*max(1.,scale*(.75+2.0*grain*grain)*depth),shell);
+   float cap=smoothstep(.015,.86,abs(unit.y));
+   float luminance=(.14+.86*cap)*(.22+.78*grain)*(.88+.27*sin(az+phase+t));
+   float sampleMask=1.-step(21000.,float(gl_VertexID));
+   power=mix(power,sampleMask*weight*luminance*depth,shell);
+   hue=mix(hue,vec3(${light ? "0.04" : "1."}),shell);
  }`,
     fragmentShader: `
  varying vec3 hue;
@@ -194,6 +214,16 @@ export function current(g) {
     }
     uniforms.aspect.value = innerWidth / innerHeight;
     uniforms.range.value = g.camera.position.distanceTo(g.controls.target);
+    const zoom = g.projectedZoom();
+    const progress = Math.min(1, Math.max(0, (zoom - 1.03) / 0.75));
+    uniforms.shell.value = 1 - progress * progress * (3 - 2 * progress);
+    g.cloud.material.uniforms.uShell.value = uniforms.shell.value;
+    uniforms.diameter.value =
+      (innerHeight * g.worldSphere.radius) /
+      (g.fitDistance * Math.tan((8 * Math.PI) / 180));
+    uniforms.center.value.lerp(g.worldSphere.center, blend);
+    uniforms.radius.value +=
+      (g.worldSphere.radius - uniforms.radius.value) * blend;
     uniforms.ratio.value = g.renderer.getPixelRatio();
     uniforms.gain.value =
       ((count < 100 ? 1.13 : 0.4) * Math.min(1, innerWidth / 700)) /

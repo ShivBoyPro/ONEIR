@@ -95,6 +95,21 @@ try {
     await p.goto(base + "#demo");
     const first = await fit(30);
     await shot("explore");
+    assert.equal(
+      await p.evaluate(() => g.cloud.material.uniforms.uShell.value),
+      1,
+    );
+    for (let step = 0; step < 3; step++) {
+      await click("[data-a=In]");
+      await p.waitForFunction(() => !g.flying);
+    }
+    await shot("clusters");
+    assert.equal(
+      await p.evaluate(() => g.cloud.material.uniforms.uShell.value),
+      0,
+    );
+    await click("[data-a=Fit]");
+    assert.deepEqual(await fit(30), first);
     await click("[data-a=In]");
     await p.waitForTimeout(160);
     await click("[data-a=Fit]");

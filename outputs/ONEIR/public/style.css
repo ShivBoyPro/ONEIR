@@ -1282,7 +1282,7 @@ summary:focus-visible {
 
 /* The map and controls share one optical foundation. */
 :root {
-  --spatial: #010203;
+  --spatial: #000000;
   --ui-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
   --edge: #ffffff14;
 }

@@ -1076,16 +1076,18 @@ export class Galaxy {
       };
     };
     if (this.labelMode === "archive") {
-      const zoom =
-        this.fitDistance /
-        this.camera.position.distanceTo(this.controls.target);
+      const zoom = this.projectedZoom();
       const emitted = new Set();
       const named = (id, text, node, action, major = false) => {
         if (emitted.has(text.toLowerCase())) return;
         label(id, text, node, action, major);
         if (wanted.has(id)) emitted.add(text.toLowerCase());
       };
-      if (zoom < 3) {
+      if (
+        zoom > 1.2 &&
+        zoom < 3 &&
+        this.cloud.material.uniforms.uShell.value < 0.8
+      ) {
         const roots = this.roots
           .filter(
             (n) =>

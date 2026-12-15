@@ -5,6 +5,14 @@ const forward = new Vector3(0, 0, 1);
 const overviewFov = 16;
 
 export class ArchiveGalaxy extends Galaxy {
+  projectedZoom() {
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    return (
+      ((this.fitDistance / distance) *
+        Math.tan(MathUtils.degToRad(overviewFov / 2))) /
+      Math.tan(MathUtils.degToRad(this.camera.fov / 2))
+    );
+  }
   fit(animate = true) {
     if (!this.cloud || !this.points.length) return;
     const active = this.visible.some(Boolean)
@@ -13,63 +21,26 @@ export class ArchiveGalaxy extends Galaxy {
     this.worldBounds = new Box3().setFromPoints(
       active.map((p) => new Vector3(p.x3, p.y3, p.z3)),
     );
-    this.worldSphere = this.worldBounds.getBoundingSphere(new Sphere());
+    // The opening shell encloses the furthest active core in every orientation.
     const target = this.worldBounds.getCenter(new Vector3());
+    const radius = active.reduce(
+      (r, p) =>
+        Math.max(
+          r,
+          Math.hypot(p.x3 - target.x, p.y3 - target.y, p.z3 - target.z),
+        ),
+      1,
+    );
+    this.worldSphere = new Sphere(target.clone(), radius);
     const viewport = this.viewport();
     const tangent = Math.tan(MathUtils.degToRad(overviewFov / 2));
-    const slopes = [
-      (tangent * (viewport.right - viewport.left)) / innerHeight / 1.22,
-      (tangent * (viewport.bottom - viewport.top)) / innerHeight / 1.22,
-    ];
-    const positions = active.map(({ x3, y3, z3 }) => [x3, y3, z3 - target.z]);
-
-    // Cineverse's perspective fit uses distance minus each point's view depth.
-    // At a fixed distance, intersect each point's allowed target interval.
-    function interval(axis, distance) {
-      let low = -Infinity,
-        high = Infinity;
-      for (const point of positions) {
-        const span = (distance - point[2]) * slopes[axis];
-        low = Math.max(low, point[axis] - span);
-        high = Math.min(high, point[axis] + span);
-      }
-      return [low, high];
-    }
-
-    let near = Math.max(
-      18,
-      this.worldBounds.max.z - target.z + this.camera.near * 2,
+    const diameter = Math.min(
+      (viewport.right - viewport.left) * 0.84,
+      (viewport.bottom - viewport.top) * 0.9,
+      innerHeight * 0.55,
     );
-    let far = near + this.worldSphere.radius / Math.min(...slopes) + 0.1;
-    for (let i = 0; i < 32; i++) {
-      const middle = (near + far) / 2;
-      if (
-        [0, 1].every((axis) => {
-          const [low, high] = interval(axis, middle);
-          return low <= high;
-        })
-      )
-        far = middle;
-      else near = middle;
-    }
-
-    // Center the projected extremes, including the axis that did not limit fit.
-    for (const axis of [0, 1]) {
-      let [low, high] = interval(axis, far);
-      for (let i = 0; i < 28; i++) {
-        const center = (low + high) / 2;
-        let min = Infinity,
-          max = -Infinity;
-        for (const point of positions) {
-          const projected = (point[axis] - center) / (far - point[2]);
-          min = Math.min(min, projected);
-          max = Math.max(max, projected);
-        }
-        if (min + max > 0) low = center;
-        else high = center;
-      }
-      target.setComponent(axis, (low + high) / 2);
-    }
+    const slope = (tangent * diameter) / innerHeight;
+    const far = radius * Math.hypot(1, 1 / slope);
 
     this.history = [];
     this.cb.onHistory(0);
