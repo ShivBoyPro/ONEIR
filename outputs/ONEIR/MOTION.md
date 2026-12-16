@@ -8,6 +8,6 @@ Respect reduced motion in the shaders, render loop, camera, Motion calls, folder
 
 The supplied LiquidGlassTabBar spring retargets from its current position. The period changes immediately. Reduced motion moves the lens directly to the selected control.
 
-Explore → Guide interpolates row height, opacity and two sampled color fields. Insights uses the supplied Warp Carousel drag, spin, keyboard controls and reduced-motion crossfade. Autoplay is off so reading never requires pausing a timer.
+Explore → Guide interpolates row height and opacity. Insights uses the supplied Warp Carousel drag, spin, keyboard controls and reduced-motion crossfade. Autoplay is off so reading never requires pausing a timer.
 
-The bottom dock and report periods use LiquidLens with the same interruptible spring. The guide uses Velvet Haze pointer displacement and ripples. The reader uses Frosted Folder Lookbook springs. Preserve each component’s reduced-motion path.
+Floating Dock uses pointer distance and springs on desktop and a staggered menu on phones. Report periods retain LiquidLens. Velvet Haze runs on active tabs and Journal selections. The Dream Morph Card measures its two layouts and interpolates artwork, typography and controls with the original springs. Preserve hover, focus, touch, carousel controls and reduced motion.

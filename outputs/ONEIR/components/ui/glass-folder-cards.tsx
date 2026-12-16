@@ -525,7 +525,7 @@ function paint(
   return p;
 }
 
-function ArtCanvas({
+export function ArtCanvas({
   art,
   seed,
   w,

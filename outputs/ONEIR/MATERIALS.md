@@ -5,3 +5,5 @@ The spatial canvas uses near-black. Search, zoom, dock and recording use a smoke
 Settings → Panel transparency → Opaque and the system reduced-transparency preference disable lens distortion and replace the translucent control backgrounds. The supplied folder uses its own smoked front, generated artwork, lighting and file elevation. Check contrast with the map moving behind controls and with both appearance modes.
 
 The Insights range picker adapts the supplied sliding lens, clipped bands and thin rim to four text buttons. It samples the local background instead of shipping the sample grid or a remote font. Save report and Record reuse the supplied liquid button with independent filter IDs. Recording keeps the writing surface opaque.
+
+Floating Dock uses a neutral surface behind the magnifying icons. Keep the card free of an outer glass panel. Velvet Haze belongs on active controls, and Guide stays untextured.

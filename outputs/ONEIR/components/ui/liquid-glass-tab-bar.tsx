@@ -1,4 +1,5 @@
 "use client";
+import VelvetHaze from "./velvet-haze";
 import { useRef, useLayoutEffect } from "react";
 // Responsive four-position version of the supplied LiquidGlassTabBar.
 const labels = ["Week", "Month", "Year", "All time"];
@@ -73,6 +74,7 @@ export function LiquidLens({index}: {index:number}) {
         aria-hidden="true"
       >
         <div className="clip">
+          <VelvetHaze height="100%" preset="chrome" maxDpr={1} interactive={false} className="tab-haze"/>
           <div className="glass" />
           <div className="refr">
             <div className="band t" />

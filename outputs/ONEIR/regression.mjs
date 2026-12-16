@@ -57,7 +57,10 @@ try {
       width < 1000
         ? p.locator(sel).first().tap()
         : p.locator(sel).first().click();
-    const nav = (k) => click(".primary-nav [data-a=" + k + "]");
+    const nav = async (k) => {
+      if(width<768) await click(".dock-mobile button");
+      await click((width<768?".dock-mobile":".dock-desktop")+" [data-a="+k+"]");
+    };
     const shot = async (n) => {
       await p.waitForTimeout(420);
       await p.screenshot({ path: out + "/" + width + "-" + n + ".png" });
@@ -135,12 +138,11 @@ try {
     };
     await p.goto(base + "#demo");
     const first = await fit(30);
-    await p.waitForSelector(".primary-nav .tab-lens");
+    await p.waitForSelector(".oneir-dock");
     await shot("explore");
     await outside(30);
     await click("[data-a=Legend]");
-    await p.waitForSelector(".guide-art canvas");
-    assert(await p.evaluate(()=>!!document.querySelector(".guide-art canvas").getContext("webgl2")));
+    assert.equal(await p.locator(".guide canvas").count(),0);
     await shot("guide");
     await click('[aria-controls="guide-1"]');
     await p.waitForSelector("#guide-1[aria-hidden=false]");
@@ -177,12 +179,13 @@ try {
     );
     if (width < 1000) await p.touchscreen.tap(point.x, point.y);
     else await p.mouse.click(point.x, point.y);
-    await p.waitForSelector("#reader h1");
+    await p.waitForSelector("#reader .rmc-card");
     await click("[data-a=Exit]");
+    await p.waitForSelector("#reader", {state:"hidden"});
     await fit(30);
     await p.locator("#map").focus();
     await p.keyboard.press("ArrowRight");
-    await p.waitForSelector("#reader h1");
+    await p.waitForSelector("#reader .rmc-card");
     await p.keyboard.press("Escape");
     await p.waitForSelector("#reader", { state: "hidden" });
     await fit(30);
@@ -191,11 +194,16 @@ try {
     await shot("search");
     await click("#matches button");
     await shot("reader");
-    await click("#dream-folder .ffl-hint");
-    await p.waitForSelector("#dream-folder .ffl-open");
-    await p.waitForTimeout(1200);
-    await shot("lookbook");
-    await click("#dream-folder .ffl-hint");
+    const card = p.locator(".rmc-card");
+    if(width<1000) await card.tap(); else await card.hover();
+    await p.waitForSelector(".rmc-card[data-open=true]");
+    await p.waitForTimeout(950);
+    await click('[aria-label="Next scene"]');
+    await p.waitForTimeout(850);
+    await shot("morph");
+    await click(".rmc-btn");
+    await p.waitForSelector("#reader .prose");
+    await shot("details");
     await click("[data-a=More]");
     await p.waitForSelector("#extra section");
     await click("[data-a=Exit]");
@@ -209,6 +217,9 @@ try {
     await click("[data-a=Index]");
     await shot("index");
     await nav("Journal");
+    await p.waitForSelector(".dreams-globe canvas");
+    await click("#library section:nth-child(2) .entry");
+    await p.waitForSelector(".entry[aria-expanded=true] canvas");
     await shot("journal");
     await nav("Connections");
     await p.waitForTimeout(550);
@@ -272,10 +283,12 @@ try {
     await p.fill(".story", "The train was crossing an ocean at night.");
     await shot("record");
     await click("#edit button.primary");
-    await p.waitForSelector("#reader h1");
+    await p.waitForSelector("#reader .rmc-card");
+    await click(".rmc-btn");
     await click('[data-a^="Record:"]');
     await p.fill(".story", "The train crossed the ocean twice.");
     await click("#edit button.primary");
+    await click(".rmc-btn");
     await p.waitForSelector('#reader .prose:text("twice")');
     await click("[data-a=Exit]");
     await nav("Settings");
@@ -291,7 +304,7 @@ try {
     assert(file.suggestedFilename().endsWith(".json"));
     await p.reload();
     await nav("Journal");
-    await p.waitForSelector('#library .entry:has-text("twice")');
+    await p.waitForSelector('#library section:has-text("twice")');
     const video = p.video();
     await p.close();
     if (video) await rename(await video.path(), out + "/walkthrough.webm");

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import VelvetHaze from "./velvet-haze";
+
 import { Plus, X } from "lucide-react";
 const questions = [
   [
@@ -49,9 +49,6 @@ export default function MapGuide() {
             </section>
           ))}
         </div>
-      </div>
-      <div className="guide-art" aria-hidden="true">
-        <VelvetHaze height="100%" preset={["velvet","aqua","rose","chrome","ember"][active] || "velvet"} />
       </div>
       <button
         className="guide-close"

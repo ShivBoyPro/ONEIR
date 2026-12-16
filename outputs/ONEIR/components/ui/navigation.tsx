@@ -2,7 +2,13 @@ import { createRoot, Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { useState } from "react";
 import { Feather, ChevronLeft, ChevronRight } from "lucide-react";
-import MinimalistDock from "./minimal-dock";
+import {FloatingDock} from "./floating-dock";
+import {Orbit,BookOpen,Clock3,Network,ChartNoAxesColumn,FileText,Sparkles,Settings,Plus} from "lucide-react";
+import DreamMorphCard from "./reading-morph-card";
+import DreamsGlobe from "./dreams-globe";
+import VelvetHaze from "./velvet-haze";
+import {ArtCanvas,ArtPreset} from "./glass-folder-cards";
+const destinations={Universe:Orbit,Journal:BookOpen,Timeline:Clock3,Connections:Network,Insights:ChartNoAxesColumn,Reports:FileText,Ask:Sparkles,Settings};
 import { LiquidButton } from "./liquid-glass-button";
 import FlipText from "./flip-text";
 import GlassFolder, { hashString } from "./glass-folder-cards";
@@ -27,7 +33,11 @@ export function navigation(
 ) {
   mount(
     document.querySelector("#destinations")!,
-    <MinimalistDock page={page} labels={labels} />,
+    <div className="oneir-dock" role="navigation" aria-label="Primary">
+      <FloatingDock items={Object.entries(destinations).map(([href,Icon])=>({
+        title:labels[href],href,active:href===page,icon:<Icon width="100%" height="100%" aria-hidden/>
+      }))}/>
+    </div>,
   );
   mount(
     document.querySelector("#compose")!,
@@ -182,36 +192,58 @@ export function saveReport(host: HTMLElement) {
   );
 }
 
-import FrostedFolderLookbook from "./frosted-folder-lookbook";
-
-// Typeset private excerpts locally. No external images or services.
-function printSheet(label:string, value:string, i:number) {
-  const canvas=document.createElement("canvas");
-  canvas.width=502;
-  canvas.height=759;
-  const ctx=canvas.getContext("2d")!;
-  ctx.fillStyle=["#27243d","#20303b","#342739","#222c33"][i];
-  ctx.fillRect(0,0,502,759);
-  ctx.fillStyle="#efeff6";
-  ctx.font="500 24px Inter,sans-serif";
-  ctx.fillText(label.toUpperCase(),36,64,425);
-  ctx.font="38px Inter,sans-serif";
-  let line="",y=166;
-  for(const word of value.trim().split(/\s+/)){
-    if(line && ctx.measureText(line+" "+word).width>424){
-      ctx.fillText(line,36,y,424);
-      y+=51;
-      line="";
-    }
-    if(y>680){line="…";break}
-    line+= (line?" ":"")+word;
-  }
-  ctx.fillText(line,36,y,424);
-  return {title:label,code:"0"+(i+1),image:canvas,alt:value};
+type Dream = RecordView & {text:string; tone:string; category:string; recurring:string[]};
+export function dreamCard(host: HTMLElement,d:Dream,read:()=>void) {
+  const words=d.text.trim().split(/\s+/).filter(Boolean).length;
+  const summary=d.text.trim().split(/(?<=[.!?])\s+/).slice(0,2).join(" ");
+  const scenes=[d.category,d.tone,...d.recurring].filter(x=>x!=="—");
+  const palettes:ArtPreset[]=["glacier","verdant","ember"];
+  const start=/water|ocean|rain/i.test(d.category)?0:/nature|home/i.test(d.category)?1:hashString(d.category)%3;
+  mount(host,<DreamMorphCard title={d.title} author={d.date}
+    synopsis={summary} stats={[
+      {label:"Tone",value:d.tone},
+      {label:"Category",value:d.category},
+      {label:"Recurring",value:d.recurring[0]||"—"},
+      {label:"Words",value:String(words),restOnly:true},
+    ]}
+    scenes={palettes.map((_,i)=>{
+      const topic=scenes[i]||d.title;
+      return {alt:"Abstract dream artwork · "+topic,art:<ArtCanvas
+        art={palettes[(start+i)%3]} seed={hashString(d.id+d.text+topic+i)}
+        w={560} h={540} density={1} priority={i}/>};
+    })} onResume={read} width="100%" height="min(544px, 71dvh)" />);
 }
-export function dreamFolder(host:HTMLElement, date:string, rows:[string,string][]) {
-  mount(host,<FrostedFolderLookbook title="ONEIR" subtitle="Dream archive" line={date}
-    footer={date} wordmark="Oneir" height="340px" background="transparent"
-    tint="#aba1dd" openLabel="Open dream folder" closeLabel="Close dream folder"
-    sheets={rows.filter(([,value])=>value?.trim()).slice(0,4).map(([label,value],i)=>printSheet(label,value,i))} />);
+
+type Entry = RecordView & {text:string; tone:string};
+function Journal({entries}:{entries:Entry[]}) {
+  const [selected,setSelected]=useState<string|null>(entries[0]?.id??null);
+  const [limit,setLimit]=useState(24);
+  const active=selected && !entries.some(e=>e.id===selected)?entries[0]?.id:selected;
+  return <div className="journal-layout">
+    <div className="journal-list">
+      {!entries.length && <p>No matching dreams.</p>}
+      {entries.slice(0,limit).map((d,i)=>{
+        const open=active===d.id;
+        return <section key={d.id}>
+          <button className="entry" aria-expanded={open} aria-controls={"entry-"+i}
+            onClick={()=>setSelected(open?null:d.id)}>
+            {open && <VelvetHaze height="100%" preset="chrome" maxDpr={1} className="tab-haze"/>}
+            <b>{String(i+1).padStart(2,"0")}</b>
+            <span>{d.title}<small>{d.date}</small></span>
+            <Plus size={17} strokeWidth={1.35}/>
+          </button>
+          <div id={"entry-"+i} className="journal-excerpt" aria-hidden={!open}>
+            <div><p>{d.text}{d.text.length===180?"…":""}</p>
+              <button tabIndex={open?0:-1} data-a={"Read:"+d.id}>View Dream</button>
+            </div>
+          </div>
+        </section>
+      })}
+      {entries.length>limit && <button onClick={()=>setLimit(limit+24)}>Show more dreams</button>}
+    </div>
+    <div className="journal-art"><DreamsGlobe/></div>
+  </div>
+}
+export function journal(host:HTMLElement,entries:Entry[]) {
+  mount(host,<Journal entries={entries}/>);
 }

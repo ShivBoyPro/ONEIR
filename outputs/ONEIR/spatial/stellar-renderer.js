@@ -27,7 +27,7 @@ void main(){vec4 view=modelViewMatrix*vec4(position,1.);gl_Position=projectionMa
  float detail=smoothstep(1.,3.,uZoom);
  gl_PointSize=clamp((uSize*6.+detail*3.)*perspective,5.,17.)*uDpr;
  float twinkle=1.+uMotion*(.035+stellar.z*.16)*sin(uTime*.63+stellar.w)*sin(uTime*.37+stellar.w*2.13);
- vColor=vec3(.235,.075,1.);
+ vColor=vec3(.85,.86,.82);
  if(length(cameraPosition)>100. && dot(position,cameraPosition)<10000.) gl_Position=vec4(2.,2.,2.,1.);
  vAlpha=clamp(.86*depth,.48,1.)*(alpha>.001?alpha:0.)*twinkle*uSceneDim;vGlow=stellar.z*mix(.35,1.,uOverview);}
 `,

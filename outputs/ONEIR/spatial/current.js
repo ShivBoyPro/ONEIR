@@ -47,7 +47,7 @@ function routes(g) {
       return a.clone().lerp(b,t).setLength(radius*(1+.21*Math.sin(Math.PI*t)));
     });
     const line = new T.Line(new T.BufferGeometry().setFromPoints(vertices),
-      new T.LineDashedMaterial({color:0x9261ff, dashSize:.72, gapSize:.85, transparent:true, opacity:.8}));
+      new T.LineDashedMaterial({color:0xa3aba9, dashSize:.72, gapSize:.85, transparent:true, opacity:.8}));
     line.computeLineDistances();
     g.scene.add(line);
     arcs.push({i,j,line});
@@ -72,7 +72,7 @@ export function current(g) {
       float d=length(v)-1.;
       float edge=1.-smoothstep(0.,1.12*fwidth(d),abs(d));
       float glow=.16*exp(-420.*d*d)*step(0.,d);
-      gl_FragColor=vec4(mix(vec3(.48,.25,.91),vec3(1.),edge),max(edge,glow));
+      gl_FragColor=vec4(mix(vec3(.36,.39,.38),vec3(1.),edge),max(edge,glow));
     }`
   }));
   g.scene.add(limb);

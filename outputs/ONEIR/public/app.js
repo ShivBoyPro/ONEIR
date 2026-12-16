@@ -1,6 +1,6 @@
 import {
   navigation,
-  dreamFolder,
+  dreamCard, journal,
   release,
   heading,
   collections,
@@ -452,21 +452,7 @@ views.Journal = () => {
   );
   filter($("#filters"), (ds) => {
     if ($("#filters").elements.order.selectedIndex) ds.reverse();
-    let month = "";
-    $("#library").innerHTML =
-      ds
-        .map((d) => {
-          let key = d.date.slice(0, 7),
-            start = key !== month;
-          month = key;
-          return (
-            (start
-              ? `<h2>${new Date(d.date + "T12:00").toLocaleDateString("en", { month: "long", year: "numeric" })}</h2>`
-              : "") +
-            `<button class="entry" data-a="Read:${d.id}"><time>${d.date.slice(-2)}<small>${new Date(d.date + "T12:00").toLocaleDateString("en", { weekday: "short" })}</small></time><span><strong>${esc(title(d))}</strong><p>${esc(d.text.slice(0, 110))}…</p></span><small>${esc(d.during || d.themes || "")} ${icon("chevron-right")}</small></button>`
-          );
-        })
-        .join("") || "<p>No matching dreams.</p>";
+    journal($("#library"),ds.map(d=>({id:d.id,title:title(d),date:d.date,text:d.text.slice(0,180),tone:d.during})));
   });
 };
 actions.Search = () => {
@@ -1035,7 +1021,8 @@ function universe(id) {
       origin = d;
       source = related(d);
     }
-    reader.innerHTML = `<div class="row spread"><small>${demo ? "Demo archive · " : ""}${esc(d.date)} ${esc(d.time)}</small>${btn("Exit", "", "x", "", "Close dream")}</div><h1>${esc(title(d))}</h1><div id="dream-folder"></div><div class="prose">${esc(d.text)}</div>
+    reader.classList.remove("expanded");
+    reader.innerHTML = `<div id="dream-card"></div>${btn("Exit","","x","card-close","Close dream")}<div id="dream-details" hidden><div class="row spread"><small>${demo ? "Demo archive · " : ""}${esc(d.date)} ${esc(d.time)}</small>${btn("Fold","Back to card","arrow-left")}</div><h1>${esc(title(d))}</h1><div class="prose">${esc(d.text)}</div>
  <div class="row wrap">${btn("Record:" + d.id, "Edit", "pencil") + btn("More", "Analysis & details")}</div><div id="extra" hidden></div>
  ${
    source.length
@@ -1065,14 +1052,30 @@ function universe(id) {
            "",
          )}${origin !== d ? btn("Explore", "Explore from here") : ""}</section>`
      : ""
- }`;
+ }</div>`;
     release();
-    dreamFolder(reader.querySelector("#dream-folder"), d.date, [
-      ["Dream", title(d)],
-      ["Journal", d.text.slice(0, 320)],
-      ["Themes", String(d.themes || "")],
-      ["Connections", source.filter(({x})=>x.id!==d.id).slice(0,3).map(({x})=>title(x)).join(" · ")],
-    ]);
+    const details = $("#dream-details"), card = $("#dream-card");
+    const expandDream = () => {
+      reader.classList.add("expanded");
+      card.hidden = true;
+      details.hidden = false;
+      reader.scrollTop = 0;
+      reveal(details);
+      details.querySelector("button").focus({preventScroll:true});
+    };
+    actions.Fold = () => {
+      reader.classList.remove("expanded");
+      details.hidden = true;
+      card.hidden = false;
+      reader.scrollTop = 0;
+      reveal(card);
+      card.querySelector(".rmc-card").focus({preventScroll:true});
+    };
+    const themes = split(d.themes);
+    const recurring = themes.filter(t=>S.dreams.some(other=>other.id!==d.id && split(other.themes).includes(t)));
+    dreamCard(card, {id:d.id,title:title(d),date:d.date,text:d.text,
+      tone:split(d.during)[0] || split(d.after)[0] || "—",
+      category:concepts(d)[0] || themes[0] || "—",recurring},expandDream);
     actions.Evidence = (id, fromEdge = false) => {
       const start = fromEdge ? d : origin;
       const n = (fromEdge ? related(d) : source).find((l) => l.x.id === id);
@@ -1088,7 +1091,7 @@ function universe(id) {
         go("Universe", start.id);
       };
     };
-    if (!reader.hidden) reveal(reader.querySelector(".prose"));
+    if (!reader.hidden) reveal(card);
     reader.scrollTop = 0;
     showLayer(reader);
     reader.setAttribute("aria-label", "Dream reader");

@@ -30,11 +30,24 @@
 .inset-0 {
     inset: 0px
 }
+.inset-x-0 {
+    left: 0px;
+    right: 0px
+}
 .-top-10 {
     top: -2.5rem
 }
+.-top-8 {
+    top: -2rem
+}
+.bottom-full {
+    bottom: 100%
+}
 .left-1\/2 {
     left: 50%
+}
+.top-28 {
+    top: 7rem
 }
 .top-full {
     top: 100%
@@ -44,6 +57,13 @@
 }
 .z-10 {
     z-index: 10
+}
+.mx-auto {
+    margin-left: auto;
+    margin-right: auto
+}
+.mb-2 {
+    margin-bottom: 0.5rem
 }
 .block {
     display: block
@@ -69,6 +89,9 @@
 .hidden {
     display: none
 }
+.aspect-square {
+    aspect-ratio: 1 / 1
+}
 .size-4 {
     width: 1rem;
     height: 1rem
@@ -76,6 +99,10 @@
 .size-9 {
     width: 2.25rem;
     height: 2.25rem
+}
+.size-full {
+    width: 100%;
+    height: 100%
 }
 .h-10 {
     height: 2.5rem
@@ -89,8 +116,17 @@
 .h-14 {
     height: 3.5rem
 }
+.h-16 {
+    height: 4rem
+}
 .h-2 {
     height: 0.5rem
+}
+.h-4 {
+    height: 1rem
+}
+.h-5 {
+    height: 1.25rem
 }
 .h-8 {
     height: 2rem
@@ -101,14 +137,29 @@
 .h-full {
     height: 100%
 }
+.w-10 {
+    width: 2.5rem
+}
 .w-11 {
     width: 2.75rem
 }
 .w-2 {
     width: 0.5rem
 }
+.w-4 {
+    width: 1rem
+}
+.w-5 {
+    width: 1.25rem
+}
+.w-fit {
+    width: fit-content
+}
 .w-full {
     width: 100%
+}
+.max-w-lg {
+    max-width: 32rem
 }
 .shrink-0 {
     flex-shrink: 0
@@ -180,14 +231,29 @@
 .gap-3 {
     gap: 0.75rem
 }
+.gap-4 {
+    gap: 1rem
+}
 .overflow-hidden {
     overflow: hidden
 }
 .whitespace-nowrap {
     white-space: nowrap
 }
+.whitespace-pre {
+    white-space: pre
+}
+.whitespace-pre-wrap {
+    white-space: pre-wrap
+}
+.rounded {
+    border-radius: 0.25rem
+}
 .rounded-2xl {
     border-radius: 1rem
+}
+.rounded-full {
+    border-radius: 9999px
 }
 .rounded-lg {
     border-radius: 0.5rem
@@ -204,6 +270,10 @@
 .border-r {
     border-right-width: 1px
 }
+.border-gray-200 {
+    --tw-border-opacity: 1;
+    border-color: rgb(229 231 235 / var(--tw-border-opacity, 1))
+}
 .border-white\/10 {
     border-color: rgb(255 255 255 / 0.1)
 }
@@ -219,6 +289,18 @@
 .bg-black\/70 {
     background-color: rgb(0 0 0 / 0.7)
 }
+.bg-gray-100 {
+    --tw-bg-opacity: 1;
+    background-color: rgb(243 244 246 / var(--tw-bg-opacity, 1))
+}
+.bg-gray-200 {
+    --tw-bg-opacity: 1;
+    background-color: rgb(229 231 235 / var(--tw-bg-opacity, 1))
+}
+.bg-gray-50 {
+    --tw-bg-opacity: 1;
+    background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1))
+}
 .bg-transparent {
     background-color: transparent
 }
@@ -228,9 +310,27 @@
 .bg-white\/5 {
     background-color: rgb(255 255 255 / 0.05)
 }
+.bg-\[radial-gradient\(circle_at_50\%_200\%\2c rgba\(0\2c 0\2c 0\2c 0\.2\)\2c rgba\(255\2c 255\2c 255\2c 0\)\)\] {
+    background-image: radial-gradient(circle at 50% 200%,rgba(0,0,0,0.2),rgba(255,255,255,0))
+}
+.from-black {
+    --tw-gradient-from: #000 var(--tw-gradient-from-position);
+    --tw-gradient-to: rgb(0 0 0 / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)
+}
+.to-gray-300\/80 {
+    --tw-gradient-to: rgb(209 213 219 / 0.8) var(--tw-gradient-to-position)
+}
+.bg-clip-text {
+    background-clip: text
+}
 .px-10 {
     padding-left: 2.5rem;
     padding-right: 2.5rem
+}
+.px-2 {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem
 }
 .px-2\.5 {
     padding-left: 0.625rem;
@@ -240,6 +340,10 @@
     padding-left: 1rem;
     padding-right: 1rem
 }
+.px-40 {
+    padding-left: 10rem;
+    padding-right: 10rem
+}
 .px-6 {
     padding-left: 1.5rem;
     padding-right: 1.5rem
@@ -247,6 +351,10 @@
 .px-8 {
     padding-left: 2rem;
     padding-right: 2rem
+}
+.py-0\.5 {
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem
 }
 .py-1 {
     padding-top: 0.25rem;
@@ -259,6 +367,22 @@
 .py-4 {
     padding-top: 1rem;
     padding-bottom: 1rem
+}
+.pb-3 {
+    padding-bottom: 0.75rem
+}
+.pb-40 {
+    padding-bottom: 10rem
+}
+.pt-8 {
+    padding-top: 2rem
+}
+.text-center {
+    text-align: center
+}
+.text-8xl {
+    font-size: 6rem;
+    line-height: 1
 }
 .text-sm {
     font-size: 0.875rem;
@@ -274,8 +398,25 @@
 .font-normal {
     font-weight: 400
 }
+.font-semibold {
+    font-weight: 600
+}
 .italic {
     font-style: italic
+}
+.leading-none {
+    line-height: 1
+}
+.text-neutral-500 {
+    --tw-text-opacity: 1;
+    color: rgb(115 115 115 / var(--tw-text-opacity, 1))
+}
+.text-neutral-700 {
+    --tw-text-opacity: 1;
+    color: rgb(64 64 64 / var(--tw-text-opacity, 1))
+}
+.text-transparent {
+    color: transparent
 }
 .text-white {
     --tw-text-opacity: 1;
@@ -388,6 +529,11 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms
 }
+.transition-opacity {
+    transition-property: opacity;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms
+}
 .duration-200 {
     transition-duration: 200ms
 }
@@ -445,6 +591,47 @@
 @media (prefers-reduced-motion: no-preference) {
     .motion-safe\:animate-flip-text {
         animation: flip-text .34s cubic-bezier(.22,.7,.2,1) both
+    }
+}
+@media (min-width: 768px) {
+    .md\:flex {
+        display: flex
+    }
+    .md\:hidden {
+        display: none
+    }
+    .md\:pb-60 {
+        padding-bottom: 15rem
+    }
+}
+@media (prefers-color-scheme: dark) {
+    .dark\:border-neutral-900 {
+        --tw-border-opacity: 1;
+        border-color: rgb(23 23 23 / var(--tw-border-opacity, 1))
+    }
+    .dark\:bg-neutral-800 {
+        --tw-bg-opacity: 1;
+        background-color: rgb(38 38 38 / var(--tw-bg-opacity, 1))
+    }
+    .dark\:bg-neutral-900 {
+        --tw-bg-opacity: 1;
+        background-color: rgb(23 23 23 / var(--tw-bg-opacity, 1))
+    }
+    .dark\:from-white {
+        --tw-gradient-from: #fff var(--tw-gradient-from-position);
+        --tw-gradient-to: rgb(255 255 255 / 0) var(--tw-gradient-to-position);
+        --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)
+    }
+    .dark\:to-slate-900\/10 {
+        --tw-gradient-to: rgb(15 23 42 / 0.1) var(--tw-gradient-to-position)
+    }
+    .dark\:text-neutral-400 {
+        --tw-text-opacity: 1;
+        color: rgb(163 163 163 / var(--tw-text-opacity, 1))
+    }
+    .dark\:text-white {
+        --tw-text-opacity: 1;
+        color: rgb(255 255 255 / var(--tw-text-opacity, 1))
     }
 }
 .\[\&_svg\:not\(\[class\*\=\'size-\'\]\)\]\:size-4 svg:not([class*='size-']) {

@@ -1546,7 +1546,7 @@ h1 {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-button:not(.world-label, .gf-root *) {
+button:not(.world-label, .gf-root *, .rmc-card *) {
   transition:
     background 0.16s,
     color 0.16s,
@@ -1554,7 +1554,7 @@ button:not(.world-label, .gf-root *) {
     box-shadow 0.16s,
     transform 0.18s var(--ui-ease);
 }
-button:not(.world-label, .gf-root *):active {
+button:not(.world-label, .gf-root *, .rmc-card *):active {
   scale: 0.97;
 }
 #compose button:hover {
@@ -2123,29 +2123,76 @@ body[data-page="Insights"] main {
   }
 }
 
-/* The dock and report picker share the same spring, optics and opaque mode. */
-header .primary-nav .dock-glass {
-  position: relative;
-  display: flex;
-  height: auto;
-  --pad: 10px;
+/* Aceternity Floating Dock */
+.oneir-dock {pointer-events:auto; width:max-content}
+.oneir-dock a {color:var(--dim);text-decoration:none;transition:color .18s}
+.oneir-dock a svg {width:100%;height:100%}
+.oneir-dock a:hover,.oneir-dock a[aria-current],.oneir-dock a:focus-visible {color:var(--ink)}
+.oneir-dock .dock-desktop,.oneir-dock .dock-mobile button,.oneir-dock .dock-mobile a {
+  background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule),0 8px 24px #0002
 }
-.dock-glass .tab-lens {
-  inset: 7px auto 7px var(--pad);
-  width: calc((100% - 2 * var(--pad)) / 8);
-  border-radius: 19px;
+.dock-desktop a>div {background:var(--hover)}
+.oneir-dock a[aria-current]>div {background:var(--ink);color:var(--bg)}
+.dock-desktop a>div>div.absolute {background:var(--panel);color:var(--ink);pointer-events:none}
+.dock-mobile a[aria-current] {background:var(--ink);color:var(--bg)}
+.dock-mobile button {padding:0;min-height:40px;color:var(--ink)}
+.dock-mobile>div {max-height:calc(100dvh - 85px);overflow:auto}
+@media(max-width:767px){
+  #destinations {left:auto;right:16px;transform:none}
+  body.space .orientation {bottom:72px}
+  .oneir-dock .dock-mobile a,.oneir-dock .dock-mobile button {width:44px;height:44px}
 }
-header .primary-nav .dock-glass button[aria-current] {
-  background: transparent;
-  border-color: transparent;
+dialog:has(#guide-root){width:min(540px,94vw)}
+.guide {display:block;min-height:0}
+.guide-copy {gap:30px}
+body[data-page=Journal] article {width:min(1140px,92vw);margin-top:28px}
+.journal-layout {display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:start;padding-bottom:120px}
+.journal-list,.journal-art {min-width:0}
+.journal-list section {margin:0;padding:0;border:0;border-bottom:1px solid var(--rule)}
+.journal-list .entry {display:grid;grid-template-columns:34px 1fr auto;position:relative;isolation:isolate;align-items:center;text-align:left;padding:18px 12px;gap:10px;color:var(--dim);font-size:16px;letter-spacing:-.025em;width:100%;border:0;overflow:hidden}
+.journal-list .entry b {font:500 11px ui-monospace,monospace}
+.journal-list .entry small {display:block;font-size:12px;margin-top:4px;color:inherit;opacity:.8}
+.journal-list .entry[aria-expanded=true]{color:var(--ink)}
+.journal-list .entry svg {transition:transform .25s}
+.journal-list .entry[aria-expanded=true] svg {transform:rotate(45deg)}
+.journal-excerpt {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s var(--ui-ease),opacity .2s}
+.journal-excerpt>div {min-height:0;overflow:hidden;padding-inline:56px 24px}
+.journal-excerpt[aria-hidden=false]{grid-template-rows:1fr;opacity:1}
+.journal-excerpt p {line-height:1.6;color:var(--dim)}
+.journal-excerpt button {padding:0;color:var(--ink);margin-bottom:14px}
+.tab-haze,.journal-list section.tab-haze {position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:luminosity}
+.journal-list section.tab-haze {z-index:-1;border:0}
+.journal-art {position:sticky;top:115px;display:grid;place-items:center}
+.dreams-globe {padding-inline:0;border:0;background:var(--panel);width:100%;height:auto}
+.dreams-globe>span {font-size:clamp(52px,9vw,96px);letter-spacing:-.06em;background-image:linear-gradient(to bottom,#fff,rgb(15 23 42/.1));background-clip:text}
+[data-theme=light] .dreams-globe>span {background-image:linear-gradient(to bottom,#000,#d1d5dbcc)}
+.dreams-globe>div.top-28 {top:7rem;bottom:auto;max-width:600px}
+.dreams-globe canvas {touch-action:pan-y}
+@media(max-width:760px){
+ .journal-layout{display:flex;flex-direction:column;gap:20px}
+ .journal-art {position:relative;top:auto;order:-1;width:100%}
+ .journal-list{width:100%}
+ .dreams-globe>div.top-28 {top:5rem}
 }
-.dock-glass .group { z-index: 1; }
-@media (max-width: 760px) {
-  header .primary-nav .dock-glass { --pad: 5px; gap: 0; padding:5px; }
-  .dock-glass .tab-lens {top:3px; bottom:3px}
+#reader {width:min(460px,38vw);max-height:calc(100dvh - 32px);height:fit-content;top:16px;bottom:auto;transition:width .3s var(--ui-ease),background-color .22s}
+body.reading #reader:not(.expanded) {padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;overflow:hidden}
+#reader .card-close {position:absolute;right:10px;top:14px;min-height:34px;width:34px;border-radius:50%;background:#141414a8;color:white;z-index:5}
+#dream-details>.row:first-child{padding-right:34px}
+#reader .rmc-card button {min-height:0}
+#reader .rmc-slide canvas {width:100%!important;height:100%!important;object-fit:cover}
+#reader .rmc-sv {font-size:14px;max-width:min(78px,18vw);overflow:hidden;text-overflow:ellipsis}
+#reader .rmc-sl {font-size:11px}
+#reader .rmc-syn {color:#56565c}
+@media(max-width:1000px){#reader{width:min(410px,48vw)}}
+@media(max-width:760px){
+ #reader{width:min(460px,94vw);margin:auto;top:auto;bottom:12px;max-height:74dvh}
+ #reader .rmc-ghost-a {padding:16px 12px}
+ #reader .rmc-sv {max-width:17vw;font-size:13px}
 }
-#dream-folder {margin:12px 0; isolation:isolate}
-#dream-folder .ffl-title {margin:0}
-#dream-folder .ffl-hint {min-height:0}
-.guide-art section {margin:0; padding:0; border:none}
-.guide-art canvas {filter:none}
+
+.dreams-globe canvas,.tab-haze canvas,#reader .rmc-slide canvas {position:absolute;inset:0}
+.journal-list .entry small{text-align:left}
+.rmc-card canvas,.tab-haze canvas{touch-action:pan-y}
+.rmc-card .rmc-slide,.rmc-card .rmc-ctl {width:100%;height:100%}
+#reader .rmc-frame,#reader .rmc-card {overflow:clip;overflow-anchor:none}
+#reader .rmc-ghost-a .rmc-head {padding-right:34px}

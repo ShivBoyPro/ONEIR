@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import tailwind from "tailwindcss";
 import postcss from "postcss";
-import { readdir, writeFile, mkdir, copyFile } from "node:fs/promises";
+import { readFile, readdir, writeFile, mkdir, copyFile } from "node:fs/promises";
 const demo = process.argv.includes("--fictional");
 const dir = demo ? "dist-fictional" : "public";
 await mkdir(dir, { recursive: true });
@@ -16,6 +16,7 @@ if (demo) {
   const allowed = new Set([
     ...assets,
     "oneir.js",
+    "cobe-map.png",
     "utilities.css",
     "_headers",
     "notices.txt",
@@ -43,6 +44,19 @@ await writeFile(dir + "/utilities.css", css.css);
 await build({
   entryPoints: ["public/app.js"],
   bundle: true,
+  // Keep COBE's exact embedded land texture while honoring self-only image CSP.
+  plugins: [{
+    name: "local-cobe-texture",
+    setup(builder) {
+      builder.onLoad({filter:/cobe\/dist\/index\.esm\.js$/},async ({path})=>{
+        const source=await readFile(path,"utf8");
+        const texture=source.match(/data:image\/png;base64,([a-z0-9+/=]+)/i);
+        if (!texture) throw new Error("COBE texture missing");
+        await writeFile(dir+"/cobe-map.png",Buffer.from(texture[1],"base64"));
+        return {contents:source.replace(texture[0],"/cobe-map.png"),loader:"js"};
+      });
+    }
+  }],
   external: ["./extended.js"],
   minify: true,
   format: "esm",
