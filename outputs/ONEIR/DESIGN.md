@@ -1,6 +1,6 @@
 # ONEIR production interface
 
-Explore opens on the owner’s geographic globe reference. Use a charcoal ocean, halftone continents, white limb and violet dream markers. Each marker corresponds to one archive record. Position is abstract and conveys no geographic information. Zoom through the surface to the hollow center.
+Explore opens on the owner’s geographic globe reference. Use a charcoal ocean, faint coastlines, white limb and violet dream markers. Only archive records fill the land. Each marker corresponds to one dream. Position is abstract and conveys no geographic information. Zoom through the surface to the hollow center.
 
 Insights keeps text within the reading column and extends the Warp Carousel from edge to edge. Its four period controls share a sliding glass lens. Recording uses the compact bordered composer from the supplied reference with Cancel and Save dream. Cancel preserves the draft. Discard draft is a separate action.
 

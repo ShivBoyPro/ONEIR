@@ -760,3 +760,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Natural Earth 1:110m land, public domain. Coordinates rounded to 0.001 degrees. https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/
+
+Velvet Haze and Frosted Folder Lookbook by Kedhareswer
+https://github.com/Kedhareswer/21stdev-my-components/tree/7ad1f00bd632495d8fa67f1dabe5a24dc62e1944/components/velvet-haze
+https://github.com/Kedhareswer/21stdev-my-components/tree/7ad1f00bd632495d8fa67f1dabe5a24dc62e1944/components/frosted-folder-lookbook
+Repository README permission
+“Free to view, copy, and adapt unless a folder says otherwise. Attribution appreciated.”
+ONEIR uses the original Velvet Haze shader and adapts the folder print media to local dream excerpts.

@@ -10,6 +10,25 @@ export function LiquidGlassTabBar({
   onChange: (value: string) => void;
 }) {
   const index = labels.indexOf(value);
+  return (
+    <div className="lgt" role="group" aria-label="Report period">
+      <div className="pill" />
+      <LiquidLens index={index} />
+      {labels.map((label, i) => (
+        <button
+          type="button"
+          key={label}
+          aria-pressed={index === i}
+          onClick={() => onChange(label)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function LiquidLens({index}: {index:number}) {
   const lens = useRef<HTMLDivElement>(null);
   const current = useRef(index);
   useLayoutEffect(() => {
@@ -47,8 +66,6 @@ export function LiquidGlassTabBar({
     return () => cancelAnimationFrame(raf);
   }, [index]);
   return (
-    <div className="lgt" role="group" aria-label="Report period">
-      <div className="pill" />
       <div
         ref={lens}
         className="tab-lens"
@@ -64,16 +81,5 @@ export function LiquidGlassTabBar({
         </div>
         <div className="rim" />
       </div>
-      {labels.map((label, i) => (
-        <button
-          type="button"
-          key={label}
-          aria-pressed={index === i}
-          onClick={() => onChange(label)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
   );
 }

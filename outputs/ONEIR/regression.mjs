@@ -1,3 +1,4 @@
+import land from "./spatial/land.json" with { type: "json" };
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { mkdtemp, mkdir, rename } from "node:fs/promises";
@@ -86,6 +87,19 @@ try {
             .reduce((n, o) => n + o.geometry.attributes.position.count, 0),
         };
       });
+      assert(await p.evaluate(polygons => {
+        const coast = new Path2D();
+        for (const rings of polygons) for(const ring of rings) {
+          coast.moveTo(...ring[0]);
+          for(const [x,y] of ring) coast.lineTo(x,y);
+          coast.closePath();
+        }
+        const ctx = document.createElement("canvas").getContext("2d");
+        return g.points.every((_,i)=>{
+          const {x,y,z}=g.position(i).normalize();
+          return ctx.isPointInPath(coast,Math.atan2(x,z)*180/Math.PI,Math.asin(y)*180/Math.PI,"evenodd");
+        });
+      },land),"All dreams must project onto land");
       assert(data.eye > 100);
       assert(data.radialError < 1e-5);
       assert.equal(data.unique, count);
@@ -121,9 +135,12 @@ try {
     };
     await p.goto(base + "#demo");
     const first = await fit(30);
+    await p.waitForSelector(".primary-nav .tab-lens");
     await shot("explore");
     await outside(30);
     await click("[data-a=Legend]");
+    await p.waitForSelector(".guide-art canvas");
+    assert(await p.evaluate(()=>!!document.querySelector(".guide-art canvas").getContext("webgl2")));
     await shot("guide");
     await click('[aria-controls="guide-1"]');
     await p.waitForSelector("#guide-1[aria-hidden=false]");
@@ -174,6 +191,11 @@ try {
     await shot("search");
     await click("#matches button");
     await shot("reader");
+    await click("#dream-folder .ffl-hint");
+    await p.waitForSelector("#dream-folder .ffl-open");
+    await p.waitForTimeout(1200);
+    await shot("lookbook");
+    await click("#dream-folder .ffl-hint");
     await click("[data-a=More]");
     await p.waitForSelector("#extra section");
     await click("[data-a=Exit]");
@@ -209,9 +231,9 @@ try {
       Math.abs(rect.x) < 1 && Math.abs(rect.width - width) < 1,
       JSON.stringify(rect),
     );
-    await click(".lgt button");
-    await click(".lgt button:last-child");
-    await p.waitForSelector(".lgt button:last-child[aria-pressed=true]");
+    await click("#range .lgt button");
+    await click("#range .lgt button:last-child");
+    await p.waitForSelector("#range .lgt button:last-child[aria-pressed=true]");
     await p.locator("#statistics [role=region]").press("ArrowRight");
     await p.waitForSelector(
       '#statistics [aria-live]:has-text("Days with entries")',

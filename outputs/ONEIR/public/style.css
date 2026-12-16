@@ -2122,3 +2122,30 @@ body[data-page="Insights"] main {
     right: 12px;
   }
 }
+
+/* The dock and report picker share the same spring, optics and opaque mode. */
+header .primary-nav .dock-glass {
+  position: relative;
+  display: flex;
+  height: auto;
+  --pad: 10px;
+}
+.dock-glass .tab-lens {
+  inset: 7px auto 7px var(--pad);
+  width: calc((100% - 2 * var(--pad)) / 8);
+  border-radius: 19px;
+}
+header .primary-nav .dock-glass button[aria-current] {
+  background: transparent;
+  border-color: transparent;
+}
+.dock-glass .group { z-index: 1; }
+@media (max-width: 760px) {
+  header .primary-nav .dock-glass { --pad: 5px; gap: 0; padding:5px; }
+  .dock-glass .tab-lens {top:3px; bottom:3px}
+}
+#dream-folder {margin:12px 0; isolation:isolate}
+#dream-folder .ffl-title {margin:0}
+#dream-folder .ffl-hint {min-height:0}
+.guide-art section {margin:0; padding:0; border:none}
+.guide-art canvas {filter:none}

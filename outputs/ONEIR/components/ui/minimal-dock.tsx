@@ -1,3 +1,4 @@
+import { LiquidLens } from "./liquid-glass-tab-bar";
 import React, { useState } from "react";
 import {
   Orbit,
@@ -128,7 +129,7 @@ export default function MinimalistDock({
         {/* Dock Container */}
         <div
           className={`
-          flex items-end gap-3 px-6 py-4
+          lgt dock-glass flex items-end gap-3 px-6 py-4
           rounded-2xl
           bg-black/40 backdrop-blur-xl
           border border-white/10
@@ -137,6 +138,7 @@ export default function MinimalistDock({
           ${hoveredItem ? "scale-105" : ""}
         `}
         >
+          <LiquidLens index={dockItems.findIndex(item=>item.current)} />
           {dockItems.map((item) => (
             <DockItemComponent
               key={item.id}

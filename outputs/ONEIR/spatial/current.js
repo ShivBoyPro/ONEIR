@@ -2,7 +2,7 @@ import * as T from "three";
 import land from "./land.json";
 import { radius } from "../components/ui/geo-globe";
 
-// Natural Earth 1:110m land. The halftone is printed into the basemap once,
+// Natural Earth 1:110m land. Only the coastline is drawn,
 // never added to the selectable record geometry or the pick grid.
 function atlas() {
   const canvas = document.createElement("canvas");
@@ -21,15 +21,9 @@ function atlas() {
     });
     path.closePath();
   }
-  ctx.strokeStyle = "#545454";
+  ctx.strokeStyle = "#393939";
   ctx.lineWidth = 1.2;
   ctx.stroke(path);
-  ctx.clip(path,"evenodd");
-  ctx.fillStyle = "#99989d";
-  for (let y=0; y<2048; y+=9) {
-    const cols = Math.max(1, Math.round(456 * Math.sin(Math.PI*y/2048)));
-    for (let x=0;x<cols;x++) ctx.fillRect(x*4096/cols,y,3.2*456/cols,3.2);
-  }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   return map;

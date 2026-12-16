@@ -181,3 +181,37 @@ export function saveReport(host: HTMLElement) {
     </LiquidButton>,
   );
 }
+
+import FrostedFolderLookbook from "./frosted-folder-lookbook";
+
+// Typeset private excerpts locally. No external images or services.
+function printSheet(label:string, value:string, i:number) {
+  const canvas=document.createElement("canvas");
+  canvas.width=502;
+  canvas.height=759;
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle=["#27243d","#20303b","#342739","#222c33"][i];
+  ctx.fillRect(0,0,502,759);
+  ctx.fillStyle="#efeff6";
+  ctx.font="500 24px Inter,sans-serif";
+  ctx.fillText(label.toUpperCase(),36,64,425);
+  ctx.font="38px Inter,sans-serif";
+  let line="",y=166;
+  for(const word of value.trim().split(/\s+/)){
+    if(line && ctx.measureText(line+" "+word).width>424){
+      ctx.fillText(line,36,y,424);
+      y+=51;
+      line="";
+    }
+    if(y>680){line="…";break}
+    line+= (line?" ":"")+word;
+  }
+  ctx.fillText(line,36,y,424);
+  return {title:label,code:"0"+(i+1),image:canvas,alt:value};
+}
+export function dreamFolder(host:HTMLElement, date:string, rows:[string,string][]) {
+  mount(host,<FrostedFolderLookbook title="ONEIR" subtitle="Dream archive" line={date}
+    footer={date} wordmark="Oneir" height="340px" background="transparent"
+    tint="#aba1dd" openLabel="Open dream folder" closeLabel="Close dream folder"
+    sheets={rows.filter(([,value])=>value?.trim()).slice(0,4).map(([label,value],i)=>printSheet(label,value,i))} />);
+}

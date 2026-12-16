@@ -9,3 +9,5 @@ Respect reduced motion in the shaders, render loop, camera, Motion calls, folder
 The supplied LiquidGlassTabBar spring retargets from its current position. The period changes immediately. Reduced motion moves the lens directly to the selected control.
 
 Explore → Guide interpolates row height, opacity and two sampled color fields. Insights uses the supplied Warp Carousel drag, spin, keyboard controls and reduced-motion crossfade. Autoplay is off so reading never requires pausing a timer.
+
+The bottom dock and report periods use LiquidLens with the same interruptible spring. The guide uses Velvet Haze pointer displacement and ripples. The reader uses Frosted Folder Lookbook springs. Preserve each component’s reduced-motion path.

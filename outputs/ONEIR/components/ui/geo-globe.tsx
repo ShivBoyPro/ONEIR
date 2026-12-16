@@ -1,3 +1,4 @@
+import land from "../../spatial/land.json";
 /** A place on the globe. Connections refer to it by `id`. */
 export interface GlobeLocation {
   /** Unique id. Connections use it in `from` and `to`, and it is the selection value. */
@@ -58,17 +59,39 @@ export function surface(lat: number, lon: number): Vec3 {
   );
   return [p.x, p.y, p.z * radius];
 }
-// Partition saved coordinates and equal-area surface slots by matching medians.
-// Repeated or zero embedding positions still receive distinct surface addresses.
+// Rasterize only for containment tests. No mask pixels enter the renderer.
+// Sample uniform spherical area in a low-discrepancy sequence, rejecting water.
+let coast: Path2D | undefined;
+function landSlots(count:number) {
+  if (!coast) {
+    coast = new Path2D();
+    for (const polygon of land) for (const ring of polygon) {
+      ring.forEach(([x,y],i)=>i ? coast!.lineTo(x,y) : coast!.moveTo(x,y));
+      coast.closePath();
+    }
+  }
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  const places: GlobeLocation[] = [];
+  function radicalInverse(i:number,base:number) {
+    let value=0, scale=1;
+    while(i>0) {
+      scale/=base;
+      value+=(i%base)*scale;
+      i=Math.floor(i/base);
+    }
+    return value;
+  }
+  for(let i=1;places.length<count;i++){
+    const lat=Math.asin(2*radicalInverse(i,2)-1)/rad;
+    const lon=360*radicalInverse(i,3)-180;
+    if(ctx.isPointInPath(coast,lon,lat,"evenodd"))
+      places.push({id:String(i),label:"",lat,lon});
+  }
+  return normalizeLocations(places).map(p=>surface(p.lat,p.lon));
+}
+// Recursively match semantic coordinates to geographic slots by median.
 export function globeLocations(records: { id: string; xyz: Vec3 }[]) {
-  const slots = normalizeLocations(
-    records.map(({ id }, i) => ({
-      id: String(id),
-      label: "",
-      lat: Math.asin(1 - (2 * i + 1) / records.length) / rad,
-      lon: i * 180 * (3 - Math.sqrt(5)),
-    })),
-  ).map((p) => surface(p.lat, p.lon));
+  const slots = landSlots(records.length);
   const result: Vec3[] = [];
   function assign(ids: number[], cells: Vec3[], axis: number) {
     if (ids.length <= 1) {

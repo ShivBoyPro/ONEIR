@@ -1,5 +1,6 @@
 import {
   navigation,
+  dreamFolder,
   release,
   heading,
   collections,
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/motion";
 import { field } from "../spatial/scene.js";
 if (PUBLIC_DEMO && !/^#demo(100|300|1000)?$/.test(location.hash))
-  history.replaceState(null, "", "#demo");
+  history.replaceState(null, "", "#demo1000");
 import { searchArchive as retrieve } from "./search.js";
 const searchArchive = (q, ds) =>
   retrieve(
@@ -98,7 +99,13 @@ function notice(t) {
 }
 function close() {
   document.body.append($("aside"));
-  closeDialog(modal, () => modal.close());
+  closeDialog(modal, () => {
+    modal.close();
+    if (modal.querySelector("#guide-root")) {
+      modal.replaceChildren();
+      release();
+    }
+  });
 }
 modal.oncancel = (e) => {
   e.preventDefault();
@@ -1028,7 +1035,7 @@ function universe(id) {
       origin = d;
       source = related(d);
     }
-    reader.innerHTML = `<div class="row spread"><small>${demo ? "Demo archive · " : ""}${esc(d.date)} ${esc(d.time)}</small>${btn("Exit", "", "x", "", "Close dream")}</div><h1>${esc(title(d))}</h1><div class="prose">${esc(d.text)}</div>
+    reader.innerHTML = `<div class="row spread"><small>${demo ? "Demo archive · " : ""}${esc(d.date)} ${esc(d.time)}</small>${btn("Exit", "", "x", "", "Close dream")}</div><h1>${esc(title(d))}</h1><div id="dream-folder"></div><div class="prose">${esc(d.text)}</div>
  <div class="row wrap">${btn("Record:" + d.id, "Edit", "pencil") + btn("More", "Analysis & details")}</div><div id="extra" hidden></div>
  ${
    source.length
@@ -1059,6 +1066,13 @@ function universe(id) {
          )}${origin !== d ? btn("Explore", "Explore from here") : ""}</section>`
      : ""
  }`;
+    release();
+    dreamFolder(reader.querySelector("#dream-folder"), d.date, [
+      ["Dream", title(d)],
+      ["Journal", d.text.slice(0, 320)],
+      ["Themes", String(d.themes || "")],
+      ["Connections", source.filter(({x})=>x.id!==d.id).slice(0,3).map(({x})=>title(x)).join(" · ")],
+    ]);
     actions.Evidence = (id, fromEdge = false) => {
       const start = fromEdge ? d : origin;
       const n = (fromEdge ? related(d) : source).find((l) => l.x.id === id);
