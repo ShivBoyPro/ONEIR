@@ -86,17 +86,17 @@ try {
             .reduce((n, o) => n + o.geometry.attributes.position.count, 0),
         };
       });
-      assert(data.eye < 1e-6);
+      assert(data.eye > 100);
       assert(data.radialError < 1e-5);
       assert.equal(data.unique, count);
       assert.equal(data.dots, count);
       return data.view;
     };
     const outside = async (count) => {
-      for (let i = 0; i < 6; i++) {
-        await click("[data-a=Out]");
-        await p.waitForFunction(() => !g.flying);
-      }
+      await click("[data-a=In]");
+      await p.waitForFunction(() => !g.flying);
+      await click("[data-a=Out]");
+      await p.waitForFunction(() => !g.flying);
       assert(
         await p.evaluate(() => {
           const v = g.viewport();
@@ -130,7 +130,7 @@ try {
     await shot("guide-movement");
     await click(".guide-close");
     await p.waitForSelector("dialog", { state: "hidden" });
-    for (let step = 0; step < 3; step++) {
+    for (let step = 0; step < 5; step++) {
       await click("[data-a=In]");
       await p.waitForFunction(() => !g.flying);
     }
@@ -138,7 +138,7 @@ try {
     assert(
       await p.evaluate(
         () =>
-          g.cloud.material.uniforms.uZoom.value > 2 &&
+          g.camera.position.length() < 1e-6 && g.cloud.material.uniforms.uZoom.value > 2 &&
           !Array.from(g.labelElements.keys()).some((k) => k.startsWith("root")),
       ),
     );
@@ -152,7 +152,7 @@ try {
     await fit(30);
     const point = await p.evaluate(() =>
       g.points
-        .map((_, i) => g.project(g.position(i)))
+        .flatMap((_, i) => g.onFacingSide(i) ? [g.project(g.position(i))] : [])
         .find(
           ({ x, y, z }) =>
             Math.abs(z) <= 1 && document.elementFromPoint(x, y) === g.canvas,

@@ -795,6 +795,11 @@ export class Galaxy {
         Math.max(0.01, this.camera.position.distanceTo(n.center)))
     );
   }
+  onFacingSide(i) {
+    const eye = this.camera.position;
+    const r = this.worldSphere.radius;
+    return eye.lengthSq() <= r*r || this.position(i).dot(eye) >= r*r;
+  }
   pick(x, y, precise = false) {
     if (!this.cloud) return -1;
     this.camera.updateMatrixWorld();
@@ -811,7 +816,7 @@ export class Galaxy {
       score = Infinity;
     for (const h of hits) {
       if (
-        !this.visible[h.index] ||
+        !this.onFacingSide(h.index) || !this.visible[h.index] ||
         (!this.renderedMask[h.index] && !this.highlightIds?.has(h.index))
       )
         continue;
@@ -853,7 +858,7 @@ export class Galaxy {
     ).elements;
     for (let i = 0; i < this.points.length; i++) {
       if (
-        !this.visible[i] ||
+        !this.onFacingSide(i) || !this.visible[i] ||
         (!this.renderedMask[i] && !this.highlightIds?.has(i))
       )
         continue;

@@ -175,7 +175,7 @@ const colors = [
 const questions = [
   [
     "What do the points mean?",
-    "Every dot is a dream on the globe. You start at the center. Turn to see the dreams behind you or zoom out to see the whole archive.",
+    "Each violet marker is one dream. Positions reflect your archive, not real locations. Dashed arcs link dreams with a shared theme. Gray texture shows land.",
   ],
   [
     "How do I move around?",
@@ -183,7 +183,7 @@ const questions = [
   ],
   [
     "How do I read a dream?",
-    "Select a core to open its entry. With the map focused, use the arrow keys to move between dreams. Press Escape to close the reader.",
+    "Select a marker to open its entry. With the map focused, use the arrow keys to move between dreams. Press Escape to close the reader.",
   ],
   [
     "How do I find a dream?",
@@ -191,7 +191,7 @@ const questions = [
   ],
   [
     "How do I get back?",
-    "Choose Return to center to go back inside the globe. Press 0 while the map has focus for the same view.",
+    "Choose Reset globe to see the whole Earth. Press 0 while the map has focus for the same view.",
   ],
 ];
 const cool = [

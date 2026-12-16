@@ -950,7 +950,7 @@ function universe(id) {
    .join("")}</nav><div id="matches" hidden></div></div>
  ${count ? "" : `<div id="first"><h1>Your first dream.</h1>${record()}</div>`}
  <div id="reader" hidden></div>
- ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">${icon("arrow-left")}</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Return to center")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Legend", "Guide")}</footer>` : ""}`;
+ ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">${icon("arrow-left")}</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Reset globe")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Legend", "Guide")}</footer>` : ""}`;
   const dock = $("#dock"),
     query = $("#query"),
     results = $("#matches"),

@@ -357,6 +357,7 @@ export function field({
       galaxy.controls.dispose();
       galaxy.scene.traverse((node) => {
         node.geometry?.dispose();
+        node.material?.map?.dispose();
         node.material?.dispose();
       });
       galaxy.renderer.dispose();

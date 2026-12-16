@@ -66,7 +66,7 @@ export function globeLocations(records: { id: string; xyz: Vec3 }[]) {
       id: String(id),
       label: "",
       lat: Math.asin(1 - (2 * i + 1) / records.length) / rad,
-      lon: 180 + i * 180 * (3 - Math.sqrt(5)),
+      lon: i * 180 * (3 - Math.sqrt(5)),
     })),
   ).map((p) => surface(p.lat, p.lon));
   const result: Vec3[] = [];

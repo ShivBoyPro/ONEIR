@@ -1,6 +1,6 @@
 # ONEIR production interface
 
-Explore opens at the center of a hollow globe. Draw one selectable monochrome point per record on a common radius. Use continuous latitude and longitude lines for orientation. No simulated stars, city markers, decorative samples or solid Earth. Preserve saved coordinates for analysis. The globe is a display projection. A small archive will appear sparse.
+Explore opens on the owner’s geographic globe reference. Use a charcoal ocean, halftone continents, white limb and violet dream markers. Each marker corresponds to one archive record. Position is abstract and conveys no geographic information. Zoom through the surface to the hollow center.
 
 Insights keeps text within the reading column and extends the Warp Carousel from edge to edge. Its four period controls share a sliding glass lens. Recording uses the compact bordered composer from the supplied reference with Cancel and Save dream. Cancel preserves the draft. Discard draft is a separate action.
 

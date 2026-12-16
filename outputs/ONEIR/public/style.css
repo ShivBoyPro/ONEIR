@@ -1282,7 +1282,7 @@ summary:focus-visible {
 
 /* The map and controls share one optical foundation. */
 :root {
-  --spatial: #000000;
+  --spatial: #0b0b0b;
   --ui-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
   --edge: #ffffff14;
 }
@@ -2110,5 +2110,15 @@ body[data-page="Insights"] main {
   .lgt .glass {
     background: var(--hover);
     backdrop-filter: none;
+  }
+}
+
+/* Keep the limb and its markers clear of the zoom rail on narrow screens. */
+@media (max-width: 759px) and (max-aspect-ratio: 2/3) {
+  .scale {
+    top: max(124px, calc(var(--masthead-bottom) + 64px));
+    transform: none;
+    grid-auto-flow: column;
+    right: 12px;
   }
 }

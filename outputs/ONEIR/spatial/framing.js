@@ -2,26 +2,22 @@ import { Galaxy } from "./galaxy.js";
 import { Sphere, Vector3, MathUtils, Spherical } from "three";
 import { radius } from "../components/ui/geo-globe";
 
-// OrbitControls stores heading and dolly on an independent rig. At home the
-// optical center is exactly zero. Zoom in narrows the lens, zoom out exits.
+// The external rig moves from the fitted atlas to the hollow center.
+// Below one radius, dolly becomes optical zoom.
 export class ArchiveGalaxy extends Galaxy {
   projectedZoom() {
-    return radius / this.controls.object.position.length();
+    return this.controls.maxDistance / this.controls.object.position.length();
   }
   syncCamera() {
     const rig = this.controls.object,
       distance = rig.position.length();
     this.camera.quaternion.copy(rig.quaternion);
-    this.camera.position
-      .copy(rig.position)
-      .setLength(Math.max(0, distance - radius - 1e-8));
-    this.camera.fov = MathUtils.radToDeg(
-      2 *
-        Math.atan(
-          Math.tan(MathUtils.degToRad(this.homeFov / 2)) *
-            Math.min(1, distance / radius),
-        ),
-    );
+    const t = Math.max(0,(distance-radius)/(this.controls.maxDistance-radius));
+    // Compensate for widening the lens so zooming in always enlarges Earth.
+    this.camera.fov = MathUtils.lerp(this.homeFov,98,(1-t)**2)*Math.min(1,distance/radius);
+    const lens = Math.tan(MathUtils.degToRad(this.homeFov/2)) /
+      Math.tan(MathUtils.degToRad(this.camera.fov/2));
+    this.camera.position.copy(rig.position).setLength(t*lens*this.homeDistance);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }
@@ -29,28 +25,19 @@ export class ArchiveGalaxy extends Galaxy {
     if (!this.cloud) return;
     this.worldSphere = new Sphere(new Vector3(), radius);
     this.fitDistance = radius;
-    this.homeFov = innerWidth < 760 ? 118 : 103;
+    this.homeFov = 24;
     this.controls.enablePan = false;
     this.controls.minDistance = radius * 0.12;
-    this.controls.maxDistance = radius + this.distanceForHome();
+    this.controls.maxDistance = 3.2 * radius;
     this.history = [];
     this.cb.onHistory(0);
-    // Aim through the nearest occupied meridian, including single-record archives.
-    let index = 0,
-      best = Infinity;
-    this.points.forEach((p, i) => {
-      if (this.visible[i] && p.z3 < best) {
-        best = p.z3;
-        index = i;
-      }
-    });
-    this.fly(this.position(index).negate(), radius, animate);
+    this.fly(new Vector3(-.145,.53,1),this.controls.maxDistance,animate);
   }
   distanceForHome() {
     const v = this.viewport();
     const slope =
       (Math.tan(MathUtils.degToRad(this.homeFov / 2)) *
-        0.84 *
+        0.94 *
         Math.max(40, Math.min(v.right - v.left, v.bottom - v.top))) /
       innerHeight;
     return radius * Math.hypot(1, 1 / slope);
@@ -58,8 +45,7 @@ export class ArchiveGalaxy extends Galaxy {
   resize() {
     super.resize();
     if (this.cloud && this.homeFov) {
-      this.controls.maxDistance = radius + this.distanceForHome();
-      this.controls.update();
+      this.homeDistance = this.distanceForHome();
     }
   }
   fly(direction, distance, animate = true) {
@@ -67,6 +53,7 @@ export class ArchiveGalaxy extends Galaxy {
     cancelAnimationFrame(this.animation);
     this.clearHover();
     this.offsetCamera();
+    this.homeDistance = this.distanceForHome();
     const rig = this.controls.object;
     const start = new Spherical().setFromVector3(rig.position);
     const end = new Spherical().setFromVector3(direction).makeSafe();
