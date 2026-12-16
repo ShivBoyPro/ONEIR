@@ -95,18 +95,24 @@ try {
     await p.goto(base + "#demo");
     const first = await fit(30);
     await shot("explore");
-    assert.equal(
-      await p.evaluate(() => g.cloud.material.uniforms.uShell.value),
-      1,
-    );
+    await click("[data-a=Legend]");
+    await shot("guide");
+    await click('[aria-controls="guide-1"]');
+    await p.waitForSelector("#guide-1[aria-hidden=false]");
+    await shot("guide-movement");
+    await click(".guide-close");
+    await p.waitForSelector("dialog", { state: "hidden" });
     for (let step = 0; step < 3; step++) {
       await click("[data-a=In]");
       await p.waitForFunction(() => !g.flying);
     }
-    await shot("clusters");
-    assert.equal(
-      await p.evaluate(() => g.cloud.material.uniforms.uShell.value),
-      0,
+    await shot("zoom");
+    assert(
+      await p.evaluate(
+        () =>
+          g.cloud.material.uniforms.uZoom.value > 2 &&
+          !Array.from(g.labelElements.keys()).some((k) => k.startsWith("root")),
+      ),
     );
     await click("[data-a=Fit]");
     assert.deepEqual(await fit(30), first);
@@ -167,6 +173,13 @@ try {
     await shot("ask");
     await nav("Insights");
     await shot("insights");
+    await p.locator("#statistics [role=region]").press("ArrowRight");
+    await p.waitForSelector(
+      '#statistics [aria-live]:has-text("Days with entries")',
+      { state: "attached" },
+    );
+    await click('[aria-label="Previous statistic"]');
+    await p.waitForSelector('.stat-controls span:has-text("Dreams recorded")');
     await click("[data-a=SaveIssue]");
     await shot("reports");
     await nav("Settings");

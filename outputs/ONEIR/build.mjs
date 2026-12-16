@@ -35,7 +35,7 @@ const css = await postcss([
         },
       },
     },
-    content: ["./components/ui/*.tsx"],
+    content: ["./components/ui/*.tsx", "!./components/ui/warp-carousel.tsx"],
     corePlugins: { preflight: false },
   }),
 ]).process("@tailwind utilities;", { from: undefined });

@@ -3,6 +3,8 @@ import {
   release,
   heading,
   collections,
+  guide,
+  statistics,
 } from "@/components/ui/navigation";
 import {
   showLayer,
@@ -104,6 +106,7 @@ function popup(title, html) {
   modal.innerHTML =
     `<div class="row spread"><h2 id="dialog-title">${esc(title)}</h2>${btn("Close", "", "x")}</div>` +
     html;
+  release();
   showDialog(modal);
 }
 const nav = {
@@ -834,7 +837,7 @@ function publication(r) {
 views.Insights = () => {
   shell(
     "Insights",
-    `<form id="range"><div class="row wrap">${["Week", "Month", "Year", "All time"].map((t) => btn("Range:" + t, t, "", "outline")).join("")}</div><details><summary>Custom range</summary><div class="grid">${input("start", "From", "", "date") + input("end", "Through", "", "date")}</div></details></form><div id="issue"></div>`,
+    `<form id="range"><div class="row wrap">${["Week", "Month", "Year", "All time"].map((t) => btn("Range:" + t, t, "", "outline")).join("")}</div><details><summary>Custom range</summary><div class="grid">${input("start", "From", "", "date") + input("end", "Through", "", "date")}</div></details></form><div id="statistics"></div><div id="issue"></div>`,
     btn("Reports", "Saved reports", "file-text"),
   );
   let f = $("#range");
@@ -845,6 +848,12 @@ views.Insights = () => {
       ? `<div class="row wrap">${btn("SaveIssue", "Save report", "plus", "primary") + btn("Download", "Export", "download")}</div>` +
         publication(currentReport)
       : "<p>No records in this period.</p>";
+    const host = $("#statistics");
+    if (currentReport.sample.length) statistics(host, currentReport);
+    else {
+      host.replaceWith(host.cloneNode(false));
+      release();
+    }
     reveal($("#issue"));
   }
   actions.Range = (t) => {
@@ -935,7 +944,7 @@ function universe(id) {
    .join("")}</nav><div id="matches" hidden></div></div>
  ${count ? "" : `<div id="first"><h1>Your first dream.</h1>${record()}</div>`}
  <div id="reader" hidden></div>
- ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">${icon("arrow-left")}</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Fit map")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Legend", "Key")}</footer>` : ""}`;
+ ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">${icon("arrow-left")}</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Fit map")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Legend", "Guide")}</footer>` : ""}`;
   const dock = $("#dock"),
     query = $("#query"),
     results = $("#matches"),
@@ -1107,11 +1116,17 @@ function universe(id) {
     reveal($("#touch").hidden ? $("#map") : $("#touch"));
   };
   actions.Previous = () => scene.back();
-  actions.Legend = () =>
-    popup(
-      "Map key",
-      `<p>Each bright core represents one dream. The surrounding particles show movement and density. They aren’t additional records.</p><p>Color follows a theme or a recurring motif. Choose a label to zoom in, or select a core to read. Related dreams appear in the reading panel. Nearby positions alone carry no meaning.</p><p>Drag to orbit. Shift-drag to pan. Pinch or scroll to zoom. Use the arrow keys to select dreams. XYZ shows orientation.</p>`,
-    );
+  actions.Legend = () => {
+    if (page === "Timeline")
+      return popup(
+        "Timeline",
+        "<p>Dreams are arranged by date. Select an entry to read it or return to Explore for the sphere.</p>",
+      );
+    modal.innerHTML = '<div id="guide-root"></div>';
+    release();
+    guide($("#guide-root"));
+    showDialog(modal);
+  };
   actions.In = () => scene.zoom(1.35);
   actions.Out = () => scene.zoom(0.74);
   actions.Fit = () => {

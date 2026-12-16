@@ -2,7 +2,7 @@
 
 The supplied particle sphere sets point density and light falloff. Preserve each dream's position and separate selectable core. The second screenshot guides black foundations, fine rules, negative space and diffused color. Cosmos guides hierarchy. The supplied 21st.dev implementations determine the controls. Use local Inter, 14px body, 12px map labels and 28–40px page headings. The eight destinations share a bottom dock. Keep Record separate from navigation. The search icon opens the complete dream index.
 
-The default map foundation is #000000. Open Explore on a monochrome sphere with dense polar caps and a sparse equator. Reveal category colors and labels as the camera moves closer. Reading uses #101213, controls #151719, text #f1f2f1 and muted text #adb0b0. Maintain the light appearance and opaque option. Controls compact below 761px. The reader moves from a side panel to a bottom sheet. See MATERIALS.md, MOTION.md and SOURCE-MAP.md for implementation authority.
+The default map foundation is #000000. Open Explore on a monochrome sphere with dense polar caps and a sparse equator. Keep the sphere monochrome through zoom. Emphasize selectable cores and reveal individual titles at close range. Explore → Guide uses the supplied split accordion, with its color panel above the questions on phones. Insights presents report totals through the supplied Warp Carousel. Reading uses #101213, controls #151719, text #f1f2f1 and muted text #adb0b0. Maintain the light appearance and opaque option. Controls compact below 761px. The reader moves from a side panel to a bottom sheet. See MATERIALS.md, MOTION.md and SOURCE-MAP.md for implementation authority.
 
 ## Historical notes from earlier versions
 

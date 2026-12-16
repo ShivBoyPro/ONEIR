@@ -1,3 +1,5 @@
 # Icon provenance
 
 The owner's 21st.dev Minimalist Dock imports lucide-react. ONEIR uses the same Lucide family for the eight destinations and recording action. Existing Lucide path data in public/icons.js supplies native controls such as search, fit, edit and backup. See lucide-LICENSE and THIRD-PARTY.txt. The eye and ONEIR wordmark are the existing brand from the Cosmos archive integration. Folder outlines are part of the supplied component geometry. The add and overflow demo actions are disabled. XYZ is spatial text.
+
+Map Guide uses Lucide Plus and X. The active row hides the vertical stroke. Insights uses Lucide ChevronLeft and ChevronRight for the carousel.

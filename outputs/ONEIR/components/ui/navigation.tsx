@@ -1,6 +1,7 @@
 import { createRoot, Root } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { Feather } from "lucide-react";
+import { useState } from "react";
+import { Feather, ChevronLeft, ChevronRight } from "lucide-react";
 import MinimalistDock from "./minimal-dock";
 import { LiquidButton } from "./liquid-glass-button";
 import FlipText from "./flip-text";
@@ -80,5 +81,85 @@ export function collections(
         </button>
       </section>
     )),
+  );
+}
+
+import MapGuide from "./map-guide";
+import WarpCarousel, { WARP_CAROUSEL_CARDS, WarpCard } from "./warp-carousel";
+export function guide(host: HTMLElement) {
+  mount(host, <MapGuide />);
+}
+export function statistics(
+  host: HTMLElement,
+  report: {
+    sample: { date: string }[];
+    rows: { label: string; count: number }[];
+  },
+) {
+  const count = (label: string) =>
+    report.rows.find((r) => r.label === label)?.count ?? 0;
+  const totals = [
+    report.sample.length,
+    new Set(report.sample.map((d) => d.date)).size,
+    count("Lucid"),
+    count("Nightmare"),
+  ];
+  const cards: WarpCard[] = [
+    "Dreams\nrecorded",
+    "Days with\nentries",
+    "Lucid\ndreams",
+    "Nightmares",
+  ].map((title, i) => {
+    const { mesh, numeral, glow } = WARP_CAROUSEL_CARDS[i];
+    return {
+      title,
+      value: String(totals[i]),
+      mesh,
+      numeral,
+      glow,
+      footer: i < 2 ? "Selected period" : "Marked yes",
+      detail: "none",
+    };
+  });
+  mount(host, <Statistics cards={cards} />);
+}
+function Statistics({ cards }: { cards: WarpCard[] }) {
+  const [index, setIndex] = useState(0);
+  return (
+    <>
+      <WarpCarousel
+        index={index}
+        onIndexChange={setIndex}
+        cards={cards}
+        autoplay={false}
+        ariaLabel="Dream statistics"
+        background={getComputedStyle(document.documentElement)
+          .getPropertyValue("--spatial")
+          .trim()}
+        style={{
+          minHeight: 0,
+          height: "auto",
+          aspectRatio: "720/440",
+          borderRadius: 12,
+        }}
+      />
+      <div className="stat-controls">
+        <button
+          aria-label="Previous statistic"
+          onClick={() => setIndex((index + cards.length - 1) % cards.length)}
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <span aria-hidden="true">
+          {cards[index].title} · {cards[index].value}
+        </span>
+        <button
+          aria-label="Next statistic"
+          onClick={() => setIndex((index + 1) % cards.length)}
+        >
+          <ChevronRight size={16} />
+        </button>
+      </div>
+    </>
   );
 }

@@ -20,3 +20,10 @@ Runtime dependency notices are in THIRD-PARTY.txt. Public Pages uses the same fr
 ## Explore overview
 
 The supplied white sphere image (f7e8924b) guides the polar density, monochrome falloff and black background in spatial/current.js, spatial/stellar-renderer.js and public/style.css. The sphere is rendered procedurally. spatial/framing.js fits its silhouette to the active archive and spatial/galaxy.js defers map labels until zoom. No reference image is shipped.
+
+## Explore and Insights update
+
+- The owner supplied Louis Studios’ [Warp Carousel](https://studios.lou15.com/) through the 21st.dev export b010b251. The export gives no separate license. components/ui/warp-carousel.tsx restores escaped newlines and fits long numbers. The component uses React and its own WebGL and Canvas renderers. build.mjs excludes its shader text from Tailwind scanning.
+- components/ui/navigation.tsx passes four counts from the current Insights report to the carousel. The card artwork comes from the supplied presets. Slide controls use Lucide. The app omits demo values, illustrative gauges and external assets.
+- components/ui/map-guide.tsx and public/style.css implement the numbered accordion from the supplied aefa272a screenshot. Its warm and cool fields interpolate color samples from that screenshot and 660035ed. The text export contained the carousel only. The accordion uses native React buttons and Lucide icons.
+- spatial/current.js keeps particles on the sphere throughout zoom. spatial/stellar-renderer.js increases monochrome core emphasis. spatial/galaxy.js removes automatic category and subcluster labels while preserving individual titles and hover navigation.

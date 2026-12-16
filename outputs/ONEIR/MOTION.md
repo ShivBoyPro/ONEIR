@@ -6,4 +6,6 @@ Cineverse camera flights interpolate distance, field of view and target together
 
 Respect reduced motion in the shaders, render loop, camera, Motion calls, folder, headings and CSS. Stop idle drawing in hidden documents and on the timeline. Archive changes flush drafts before a document reload to isolate the personal and fictional sessions. Native confirmations and reloads remain browser controlled.
 
-Explore uses projected magnification, including the field of view, to move atmospheric particles from the polar shell to their semantic groups between 1.03× and 1.78×. The same interpolation runs in reverse on zoom out. Fit restores the opening sphere. Dream coordinates and hit testing stay independent of this effect.
+Explore retains the polar particle shell during zoom. Projected magnification controls core prominence and title visibility. Fit restores the opening sphere. Dream coordinates and hit testing stay independent of the atmosphere.
+
+Explore → Guide interpolates row height, opacity and two sampled color fields. Insights uses the supplied Warp Carousel drag, spin, keyboard controls and reduced-motion crossfade. Autoplay is off so reading never requires pausing a timer.

@@ -1083,39 +1083,6 @@ export class Galaxy {
         label(id, text, node, action, major);
         if (wanted.has(id)) emitted.add(text.toLowerCase());
       };
-      if (
-        zoom > 1.2 &&
-        zoom < 3 &&
-        this.cloud.material.uniforms.uShell.value < 0.8
-      ) {
-        const roots = this.roots
-          .filter(
-            (n) =>
-              n.category !== "Unclassified" &&
-              n.indices.filter((i) => this.visible[i]).length > 1,
-          )
-          .sort((a, b) => b.indices.length - a.indices.length);
-        for (const n of roots.slice(0, this.cb.compact() ? 7 : 12))
-          named(
-            "root" + n.id,
-            n.category,
-            n.center,
-            () => this.zoomRegion(n),
-            true,
-          );
-      }
-      if (zoom >= 1.7 && zoom < 6) {
-        for (const n of frontier
-          .filter(
-            (n) =>
-              n.depth && n.indices.filter((i) => this.visible[i]).length >= 4,
-          )
-          .slice(0, 24)) {
-          const name = this.name(n);
-          if (name.startsWith(n.category + " ·")) continue;
-          named("node" + n.id, name, n.center, () => this.zoomRegion(n));
-        }
-      }
       if (zoom >= 5) {
         for (const n of frontier.slice(0, 30))
           for (const i of n.indices
