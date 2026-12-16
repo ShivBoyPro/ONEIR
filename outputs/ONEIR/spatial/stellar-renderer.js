@@ -21,14 +21,14 @@ attribute vec3 color;attribute float alpha;attribute vec4 stellar;
 uniform float uZoom,uDpr,uSize,uBrightness,uTime,uMotion,uOverview,uDistance,uSceneDim;
 varying vec3 vColor;varying float vAlpha,vGlow;
 void main(){vec4 view=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*view;
- float depth=clamp(uDistance/max(1.,-view.z),.70,1.45);
+ float depth=clamp(max(100.,uDistance)/max(1.,-view.z),.68,1.42);
  float perspective=pow(depth,.65);
  gl_PointSize=clamp(stellar.x*uSize*3.2, 3.2, 9.8)*uDpr*perspective;
  float detail=smoothstep(1.,3.,uZoom);
- gl_PointSize=mix(3.5*uDpr,gl_PointSize,detail);
+ gl_PointSize=clamp((uSize*6.+detail*3.)*perspective,5.,17.)*uDpr;
  float twinkle=1.+uMotion*(.035+stellar.z*.16)*sin(uTime*.63+stellar.w)*sin(uTime*.37+stellar.w*2.13);
  vColor=vec3(uBrightness<1.?0.:1.);
- vAlpha=mix(.48,1.,detail)*(alpha>.001?alpha:0.)*twinkle*uSceneDim;vGlow=stellar.z*mix(.35,1.,uOverview);}
+ vAlpha=clamp(.86*depth,.48,1.)*(alpha>.001?alpha:0.)*twinkle*uSceneDim;vGlow=stellar.z*mix(.35,1.,uOverview);}
 `,
     fragmentShader: `varying vec3 vColor;varying float vAlpha,vGlow;
 void main(){float r=length(gl_PointCoord-vec2(.5))*2.;if(r>1.||vAlpha<.001)discard;

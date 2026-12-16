@@ -5,6 +5,8 @@ import {
   collections,
   guide,
   statistics,
+  periods,
+  saveReport,
 } from "@/components/ui/navigation";
 import {
   showLayer,
@@ -211,9 +213,9 @@ function editor(id) {
     draft = S.drafts[slot],
     d = draft?.data || find(id) || { date: date() },
     v = draft?.v ?? find(id)?.v ?? 0;
-  main.innerHTML = `<article><form id="edit"><div class="row spread wrap">${btn("Universe", "Back", "arrow-left")}<small id="saved">${draft ? "Draft recovered" : ""}</small><button class="primary">Save dream</button></div>
+  main.innerHTML = `<article><form id="edit"><div class="composer">
  <input class="title" name="title" placeholder="Untitled dream" aria-label="Title" value="${esc(d.title)}">
- <textarea class="story" name="text" aria-label="Dream" required placeholder="What do you remember?">${esc(d.text)}</textarea>
+ <textarea class="story" name="text" aria-label="Dream" required placeholder="What do you remember?">${esc(d.text)}</textarea><div class="row spread">${btn("Universe", "Cancel")}<small id="saved">${draft ? "Draft recovered" : ""}</small><button class="primary">Save dream</button></div></div>
  <div class="row spread"><small>${esc(d.date)}</small><small id="words"></small></div><details><summary>Date, details & reflections</summary> <div class="row">${input("date", "Date", d.date, "date", "required") + input("time", "Approximate time", d.time, "time")}</div>
 <p>Separate names, feelings and themes with commas.</p><div class="grid">
  ${Object.entries(labels)
@@ -837,7 +839,7 @@ function publication(r) {
 views.Insights = () => {
   shell(
     "Insights",
-    `<form id="range"><div class="row wrap">${["Week", "Month", "Year", "All time"].map((t) => btn("Range:" + t, t, "", "outline")).join("")}</div><details><summary>Custom range</summary><div class="grid">${input("start", "From", "", "date") + input("end", "Through", "", "date")}</div></details></form><div id="statistics"></div><div id="issue"></div>`,
+    `<form id="range"><div id="periods"></div><details><summary>Custom range</summary><div class="grid">${input("start", "From", "", "date") + input("end", "Through", "", "date")}</div></details></form><div id="statistics"></div><div id="issue"></div>`,
     btn("Reports", "Saved reports", "file-text"),
   );
   let f = $("#range");
@@ -845,9 +847,11 @@ views.Insights = () => {
     let { start, end } = Object.fromEntries(new FormData(f));
     currentReport = report(S.dreams, start, end, buckets);
     $("#issue").innerHTML = currentReport.sample.length
-      ? `<div class="row wrap">${btn("SaveIssue", "Save report", "plus", "primary") + btn("Download", "Export", "download")}</div>` +
+      ? `<div class="row wrap"><div id="save-report"></div>${btn("Download", "Export", "download")}</div>` +
         publication(currentReport)
       : "<p>No records in this period.</p>";
+    release();
+    if ($("#save-report")) saveReport($("#save-report"));
     const host = $("#statistics");
     if (currentReport.sample.length) statistics(host, currentReport);
     else {
@@ -857,14 +861,16 @@ views.Insights = () => {
     reveal($("#issue"));
   }
   actions.Range = (t) => {
-    for (const button of f.querySelectorAll("button"))
-      button.classList.toggle("current", button.textContent === t);
+    periods($("#periods"), t, actions.Range);
     let [a, b] = period(t, date());
     f.elements.start.value = a;
     f.elements.end.value = b;
     render();
   };
-  f.oninput = render;
+  f.oninput = () => {
+    periods($("#periods"), "", actions.Range);
+    render();
+  };
   actions.Range("All time");
 };
 actions.SaveIssue = async () => {
@@ -944,7 +950,7 @@ function universe(id) {
    .join("")}</nav><div id="matches" hidden></div></div>
  ${count ? "" : `<div id="first"><h1>Your first dream.</h1>${record()}</div>`}
  <div id="reader" hidden></div>
- ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">${icon("arrow-left")}</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Fit map")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Legend", "Guide")}</footer>` : ""}`;
+ ${count ? `<div class="scale"><button id="previous" hidden data-a="Previous" aria-label="Previous camera view">${icon("arrow-left")}</button>${btn("In", "", "plus", "", "Zoom in") + btn("Out", "", "minus", "", "Zoom out") + btn("Fit", "", "focus", "", "Return to center")}</div><footer><span>${count} dream${count === 1 ? "" : "s"}</span>${btn("Legend", "Guide")}</footer>` : ""}`;
   const dock = $("#dock"),
     query = $("#query"),
     results = $("#matches"),

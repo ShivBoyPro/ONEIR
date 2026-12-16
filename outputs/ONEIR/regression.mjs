@@ -73,28 +73,56 @@ try {
         count,
       );
       const data = await p.evaluate(() => {
-        const v = g.viewport(),
-          ps = g.points.map((_, i) => g.project(g.position(i)));
+        const positions = g.points.map((_, i) => g.position(i));
         return {
-          clipped: ps.filter(
-            (p) =>
-              p.x < v.left ||
-              p.x > v.right ||
-              p.y < v.top ||
-              p.y > v.bottom ||
-              Math.abs(p.z) > 1,
-          ).length,
-          view: g.camera.position.toArray().concat(g.controls.target.toArray()),
-          cores: g.displayedCount,
+          eye: g.camera.position.length(),
+          view: g.camera.quaternion.toArray().map((v) => v.toFixed(6)),
+          radialError: Math.max(
+            ...positions.map((p) => Math.abs(p.length() - 100)),
+          ),
+          unique: new Set(positions.map((p) => p.toArray().join())).size,
+          dots: g.scene.children
+            .filter((o) => o.isPoints && o.visible)
+            .reduce((n, o) => n + o.geometry.attributes.position.count, 0),
         };
       });
-      assert.equal(data.cores, count);
-      assert.equal(data.clipped, 0);
+      assert(data.eye < 1e-6);
+      assert(data.radialError < 1e-5);
+      assert.equal(data.unique, count);
+      assert.equal(data.dots, count);
       return data.view;
+    };
+    const outside = async (count) => {
+      for (let i = 0; i < 6; i++) {
+        await click("[data-a=Out]");
+        await p.waitForFunction(() => !g.flying);
+      }
+      assert(
+        await p.evaluate(() => {
+          const v = g.viewport();
+          return (
+            g.camera.position.length() > 100 &&
+            g.points.every((_, i) => {
+              const p = g.project(g.position(i));
+              return (
+                p.x >= v.left &&
+                p.x <= v.right &&
+                p.y >= v.top &&
+                p.y <= v.bottom &&
+                Math.abs(p.z) <= 1
+              );
+            })
+          );
+        }),
+      );
+      await shot("globe-" + count);
+      await click("[data-a=Fit]");
+      await fit(count);
     };
     await p.goto(base + "#demo");
     const first = await fit(30);
     await shot("explore");
+    await outside(30);
     await click("[data-a=Legend]");
     await shot("guide");
     await click('[aria-controls="guide-1"]');
@@ -125,7 +153,10 @@ try {
     const point = await p.evaluate(() =>
       g.points
         .map((_, i) => g.project(g.position(i)))
-        .find(({ x, y }) => document.elementFromPoint(x, y) === g.canvas),
+        .find(
+          ({ x, y, z }) =>
+            Math.abs(z) <= 1 && document.elementFromPoint(x, y) === g.canvas,
+        ),
     );
     if (width < 1000) await p.touchscreen.tap(point.x, point.y);
     else await p.mouse.click(point.x, point.y);
@@ -173,6 +204,14 @@ try {
     await shot("ask");
     await nav("Insights");
     await shot("insights");
+    const rect = await p.locator("#statistics canvas").boundingBox();
+    assert(
+      Math.abs(rect.x) < 1 && Math.abs(rect.width - width) < 1,
+      JSON.stringify(rect),
+    );
+    await click(".lgt button");
+    await click(".lgt button:last-child");
+    await p.waitForSelector(".lgt button:last-child[aria-pressed=true]");
     await p.locator("#statistics [role=region]").press("ArrowRight");
     await p.waitForSelector(
       '#statistics [aria-live]:has-text("Days with entries")',
@@ -188,6 +227,7 @@ try {
     await click('[data-a="Preset:1000"]');
     await fit(1000);
     await shot("1000");
+    await outside(1000);
     const fps = await p.evaluate(async () => {
       let start = performance.now(),
         n = window.framesDrawn;

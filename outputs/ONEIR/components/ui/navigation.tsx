@@ -84,6 +84,7 @@ export function collections(
   );
 }
 
+import { LiquidGlassTabBar } from "./liquid-glass-tab-bar";
 import MapGuide from "./map-guide";
 import WarpCarousel, { WARP_CAROUSEL_CARDS, WarpCard } from "./warp-carousel";
 export function guide(host: HTMLElement) {
@@ -140,7 +141,8 @@ function Statistics({ cards }: { cards: WarpCard[] }) {
           minHeight: 0,
           height: "auto",
           aspectRatio: "720/440",
-          borderRadius: 12,
+          maxHeight: "min(62svh,620px)",
+          borderRadius: 0,
         }}
       />
       <div className="stat-controls">
@@ -161,5 +163,21 @@ function Statistics({ cards }: { cards: WarpCard[] }) {
         </button>
       </div>
     </>
+  );
+}
+
+export function periods(
+  host: HTMLElement,
+  value: string,
+  change: (t: string) => void,
+) {
+  mount(host, <LiquidGlassTabBar value={value} onChange={change} />);
+}
+export function saveReport(host: HTMLElement) {
+  mount(
+    host,
+    <LiquidButton type="button" data-a="SaveIssue" size="lg">
+      Save report
+    </LiquidButton>,
   );
 }

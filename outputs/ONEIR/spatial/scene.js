@@ -1,3 +1,4 @@
+import { globeLocations } from "../components/ui/geo-globe";
 import { field as originalTimeline } from "../public/field.js";
 import { split, concepts } from "../public/graph.js";
 import { current } from "./current.js";
@@ -37,10 +38,11 @@ export function field({
     });
   }
   const indices = new Map(records.map((d, i) => [d.id, i]));
-  const points = records.map((d) => {
+  const slots = globeLocations(records);
+  const points = records.map((d, i) => {
     const keywords = split(d.themes);
     const name = keywords[0] || concepts(d)[0] || "Unclassified";
-    const [x3, y3, z3] = d.xyz.map((v) => v * 16);
+    const [x3, y3, z3] = slots[i];
     return {
       id: d.id,
       title: title(d),
@@ -209,20 +211,13 @@ export function field({
         event.key === "ArrowUp" || event.key === "ArrowDown"
           ? new Vector3(1, 0, 0).applyQuaternion(galaxy.camera.quaternion)
           : galaxy.camera.up;
-      const direction = galaxy.camera.position
-        .clone()
-        .sub(galaxy.controls.target);
-      galaxy.go(
-        galaxy.controls.target.clone(),
+      const direction = galaxy.controls.object.position.clone();
+      galaxy.fly(
+        direction.applyAxisAngle(
+          axis,
+          ["ArrowUp", "ArrowRight"].includes(event.key) ? 0.16 : -0.16,
+        ),
         direction.length(),
-        false,
-        true,
-        direction
-          .normalize()
-          .applyAxisAngle(
-            axis,
-            ["ArrowUp", "ArrowRight"].includes(event.key) ? 0.16 : -0.16,
-          ),
       );
       return;
     }

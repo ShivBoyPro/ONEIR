@@ -175,11 +175,11 @@ const colors = [
 const questions = [
   [
     "What do the points mean?",
-    "Each bright core is one dream. The smaller moving particles form the sphere around them. Only the cores count toward your archive.",
+    "Every dot is a dream on the globe. You start at the center. Turn to see the dreams behind you or zoom out to see the whole archive.",
   ],
   [
     "How do I move around?",
-    "Drag to orbit the sphere. Scroll or pinch to zoom, and hold Shift while dragging to pan. The XYZ indicator shows your orientation.",
+    "Drag to look around. Scroll or pinch to zoom. The XYZ indicator shows your orientation.",
   ],
   [
     "How do I read a dream?",
@@ -191,7 +191,7 @@ const questions = [
   ],
   [
     "How do I get back?",
-    "Choose Fit map to recenter the sphere around the visible dreams. Press 0 while the map has focus for the same view.",
+    "Choose Return to center to go back inside the globe. Press 0 while the map has focus for the same view.",
   ],
 ];
 const cool = [

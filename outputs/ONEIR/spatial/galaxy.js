@@ -45,7 +45,7 @@ export class Galaxy {
       30000,
     );
     this.camera.position.set(800, 520, 1250);
-    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls = new OrbitControls(this.camera.clone(), canvas);
     this.controls.enableDamping = false;
     this.controls.minDistance = 0.02;
     this.controls.maxDistance = 9000;
@@ -270,7 +270,7 @@ export class Galaxy {
   }
   updatePopulation(force = false) {
     if (!this.cloud) return;
-    // Only the atmospheric layer may be thinned.
+    // Every record has exactly one vertex.
     const budget = this.points.length;
     if (!force && budget === this.displayedCount) return;
     this.displayedCount = budget;
@@ -358,11 +358,11 @@ export class Galaxy {
     const units =
         event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1,
       delta = Math.max(-350, Math.min(350, event.deltaY * units)),
-      current = this.camera.position.distanceTo(this.controls.target);
+      current = this.controls.object.position.distanceTo(this.controls.target);
     this.wheelGoal = THREE.MathUtils.clamp(
       (this.wheelGoal ?? current) *
         Math.exp(delta * (event.ctrlKey ? 0.0025 : 0.0012)),
-      0.025,
+      this.controls.minDistance,
       this.controls.maxDistance,
     );
     if (this.wheelFrame) return;
@@ -370,19 +370,21 @@ export class Galaxy {
     const tick = (now) => {
       this.wheelFrame = 0;
       if (this.wheelGoal === null) return;
-      const distance = this.camera.position.distanceTo(this.controls.target),
+      const distance = this.controls.object.position.distanceTo(
+          this.controls.target,
+        ),
         goal = this.wheelGoal,
         dt = Math.max(1, Math.min(40, now - previous)),
         amount = matchMedia("(prefers-reduced-motion:reduce)").matches
           ? 1
           : 1 - Math.exp(-dt / 85),
         next = THREE.MathUtils.lerp(distance, goal, amount),
-        direction = this.camera.position
+        direction = this.controls.object.position
           .clone()
           .sub(this.controls.target)
           .normalize();
       previous = now;
-      this.camera.position
+      this.controls.object.position
         .copy(this.controls.target)
         .addScaledVector(direction, next);
       this.controls.update();
@@ -1130,12 +1132,7 @@ export class Galaxy {
         zoom =
           this.fitDistance /
           this.camera.position.distanceTo(this.controls.target);
-      const text =
-        zoom < 3
-          ? this.points[i].category
-          : n && n.indices.length > 12
-            ? this.name(n)
-            : this.points[i].title;
+      const text = this.points[i].title;
       if (
         this.labelMode !== "archive" ||
         ![...wanted].some(
@@ -1147,8 +1144,7 @@ export class Galaxy {
           text,
           this.position(i),
           () => {
-            if (n && n.indices.length > 3) this.zoomRegion(n);
-            else this.cb.onSelect(i);
+            this.cb.onSelect(i);
           },
           true,
         );

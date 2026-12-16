@@ -71,7 +71,7 @@ The bridge requires a separately provisioned local work/phone-access directory a
 
 ## Particle interface
 
-Open the dream index using the search icon. Choose the ONEIR mark to switch archives. Drag to orbit, Shift-drag to pan, scroll or pinch to zoom, and choose Fit or press 0 with the map focused to return to the overview. Use the bottom dock to switch between Explore, Journal, Timeline, Connections, Insights, Reports, Ask and Settings. Choose Record to write. Use View all below a folder to reach records outside the fan.
+Open the dream index using the search icon. Choose the ONEIR mark to switch archives. Drag to look around from the center. Scroll or pinch outward to see the entire hollow globe. Use Return to center or press 0 with the map focused. Each point is one dream. Use the bottom dock to switch between Explore, Journal, Timeline, Connections, Insights, Reports, Ask and Settings. Choose Record to write. Use View all below a folder to reach records outside the fan.
 
 The checked-in browser bundle runs without installing packages. For frontend development use Node 22.20 or later, then run the following from this directory.
 

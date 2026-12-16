@@ -27,3 +27,12 @@ The supplied white sphere image (f7e8924b) guides the polar density, monochrome 
 - components/ui/navigation.tsx passes four counts from the current Insights report to the carousel. The card artwork comes from the supplied presets. Slide controls use Lucide. The app omits demo values, illustrative gauges and external assets.
 - components/ui/map-guide.tsx and public/style.css implement the numbered accordion from the supplied aefa272a screenshot. Its warm and cool fields interpolate color samples from that screenshot and 660035ed. The text export contained the carousel only. The accordion uses native React buttons and Lucide icons.
 - spatial/current.js keeps particles on the sphere throughout zoom. spatial/stellar-renderer.js increases monochrome core emphasis. spatial/galaxy.js removes automatic category and subcluster labels while preserving individual titles and hover navigation.
+
+## Hollow globe and full-width Insights
+
+This revision supersedes the atmospheric rendering above.
+
+- Owner export 8c7df1c6, geo-globe.tsx, GlobeLocation, normalizeLocations and projectGlobeVector → components/ui/geo-globe.tsx. The referenced geo-globe-utils modules were absent. Reuse the location and projection helpers with Three.js and Cineverse controls in spatial/scene.js, framing.js and galaxy.js. Assign unique equal-area locations by recursively matching coordinate medians. spatial/current.js draws latitude and longitude lines only. stellar-renderer.js draws one vertex per archive record. No city fixtures, demo connections or atmospheric point layer.
+- Owner export b6d5fad0, LiquidGlassTabBar → components/ui/liquid-glass-tab-bar.tsx and public/style.css. Keep the interrupted spring and lens layers, replace demo icons and backdrop with four report ranges and the app surface.
+- Owner export a125b090, LiquidButton → existing components/ui/liquid-glass-button.tsx reused through navigation.tsx for Save report. Retain the scoped optical filter and omit the metal variants.
+- Owner images 5cdbead0, 190efb04 and 7cc19901 → public/app.js and public/style.css adapt the writing controls and Insights layout. components/ui/warp-carousel.tsx remaps the side flare to the full width while keeping the central card proportional. No user screenshots ship with the app.

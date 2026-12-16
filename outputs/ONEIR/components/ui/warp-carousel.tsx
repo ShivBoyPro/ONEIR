@@ -765,6 +765,9 @@ vec3 render(vec2 pu, float halfH, int base){
 void main(){
   vec2 fc = gl_FragCoord.xy;
   vec2 pu = (fc - 0.5 * uRes) / uUnit;
+  // Keep the center card proportional. Extend only the lateral warp to each viewport edge.
+  float extent = 0.5 * uRes.x / uUnit;
+  if(abs(pu.x)>150.) pu.x=sign(pu.x)*(150.+(abs(pu.x)-150.)*210./max(210.,extent-150.));
   float halfH = 0.5 * uRes.y / uUnit;
   vec3 col = render(pu, halfH, 0);
   if (uMix > 0.0) col = mix(col, render(pu, halfH, 4), uMix);

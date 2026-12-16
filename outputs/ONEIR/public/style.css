@@ -1964,3 +1964,151 @@ dialog:has(#guide-root) {
   height: 44px;
   justify-content: center;
 }
+
+body[data-page="Insights"] main {
+  overflow-x: clip;
+}
+#statistics {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+#range {
+  align-items: center;
+}
+#periods {
+  width: min(100%, 344px);
+}
+.lgt {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 48px;
+  isolation: isolate;
+}
+.lgt .pill,
+.lgt .clip,
+.lgt .rim,
+.lgt .glass,
+.lgt .refr {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lgt .pill {
+  inset: 3px 0;
+  border-radius: 24px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.lgt .tab-lens {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25%;
+  border-radius: 23px;
+  pointer-events: none;
+  box-shadow: 0 5px 10px -4px #0005;
+}
+.lgt .clip {
+  overflow: hidden;
+}
+.lgt .glass {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  backdrop-filter: blur(10px) saturate(130%);
+  box-shadow:
+    inset 3px 0 6px var(--edge),
+    inset -3px 0 6px var(--edge);
+}
+.lgt .rim {
+  box-shadow:
+    inset 0 0 0 1px var(--rule),
+    inset 0 1.5px 1px -1px #fff9,
+    inset 0 -1.5px 1px -1px #fff6;
+}
+.lgt .band {
+  position: absolute;
+  inset-inline: 24%;
+  height: 4px;
+  background: var(--edge);
+  border-radius: 99px;
+  filter: blur(1px);
+}
+.lgt .t {
+  top: 0;
+}
+.lgt .b {
+  bottom: 0;
+}
+#range .lgt button {
+  position: relative;
+  padding: 0;
+  min-width: 0;
+  justify-content: center;
+  border-radius: 24px;
+  background: none;
+}
+.lgt button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+#save-report button {
+  border-radius: 24px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow:
+    inset 0 1px 1px #ffffff40,
+    inset 0 -1px 1px var(--rule);
+  isolation: isolate;
+}
+#save-report .lens {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+#edit .composer {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 16px;
+}
+#edit .composer .title {
+  margin: 0;
+  padding: 0;
+  font-size: 19px;
+}
+#edit .composer .story {
+  margin: 12px 0;
+  padding: 0;
+  min-height: 120px;
+  line-height: 1.6;
+}
+#edit .composer .row {
+  margin: 0;
+  opacity: 1;
+  gap: 4px;
+}
+#edit .composer button {
+  background: var(--hover);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+#edit .composer .primary {
+  background: var(--ink);
+  color: var(--panel);
+}
+#saved {
+  flex: 1;
+  text-align: center;
+}
+:root[data-opaque="true"] .lgt .glass {
+  background: var(--hover);
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lgt .glass {
+    background: var(--hover);
+    backdrop-filter: none;
+  }
+}
