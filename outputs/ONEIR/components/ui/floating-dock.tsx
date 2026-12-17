@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { PanelBottomOpen as IconLayoutNavbarCollapse } from "lucide-react";
 import {
   AnimatePresence,
+  useReducedMotion,
   MotionValue,
   motion,
   useMotionValue,
@@ -43,33 +44,22 @@ const FloatingDockMobile = ({
   className?: string;
 }) => {
   const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
   return (
     <div onKeyDown={e=>{if(e.key==="Escape")setOpen(false)}} className={cn("dock-mobile relative block md:hidden", className)}>
-      <AnimatePresence>
-        {open && (
+      {/* Retarget the existing stagger on reopen, even during its exit. */}
+      <div aria-hidden={!open} style={{pointerEvents:open?"auto":"none"}}
+        className="absolute inset-x-0 bottom-full mb-2 flex flex-col gap-2">
+        {items.map((item, idx) => (
           <motion.div
-            layoutId="nav"
-            className="absolute inset-x-0 bottom-full mb-2 flex flex-col gap-2"
+            key={item.title}
+            initial={false}
+            animate={{opacity:open?1:0, y:open?0:10}}
+            transition={reduce?{duration:0}:{delay:(open?items.length-1-idx:idx)*0.05}}
           >
-            {items.map((item, idx) => (
-              <motion.div
-                key={item.title}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                exit={{
-                  opacity: 0,
-                  y: 10,
-                  transition: {
-                    delay: idx * 0.05,
-                  },
-                }}
-                transition={{ delay: (items.length - 1 - idx) * 0.05 }}
-              >
                 <a
                   href={"#"+item.href}
+                  tabIndex={open?0:-1}
                   data-a={item.href}
                   aria-label={item.title}
                   aria-current={item.active?"page":undefined}
@@ -81,12 +71,10 @@ const FloatingDockMobile = ({
                 </a>
               </motion.div>
             ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </div>
       <button
         type="button" aria-label="Navigation" aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(value=>!value)}
         className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-neutral-800"
       >
         <IconLayoutNavbarCollapse className="h-5 w-5 text-neutral-500 dark:text-neutral-400" />

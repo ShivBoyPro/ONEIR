@@ -1,6 +1,6 @@
 # ONEIR production interface
 
-Explore opens on the owner’s geographic globe reference. Use a charcoal ocean, faint coastlines, white limb and neutral dream markers. Only archive records fill the land. Each marker corresponds to one dream. Position is abstract and conveys no geographic information. Zoom through the surface to the hollow center.
+Explore opens with the rotating Dreams illustration. Graph → Open dream graph leads to the interactive archive. Use a charcoal ocean, faint coastlines, white limb and neutral dream markers. Only archive records fill the land. Each marker corresponds to one dream. Position is abstract and conveys no geographic information. Zoom through the surface to the hollow center.
 
 Insights keeps text within the reading column and extends the Warp Carousel from edge to edge. Its four period controls share a sliding glass lens. Recording uses the compact bordered composer from the supplied reference with Cancel and Save dream. Cancel preserves the draft. Discard draft is a separate action.
 
@@ -38,4 +38,4 @@ Browser reference captures live in work/design-reference outside the distributed
 
 ## Journal and reading
 
-Journal uses Guide’s numbered rows and one expanded excerpt. The Dreams globe is a rotating illustration. Explore remains the only geographic record picker. Its markers represent individual records. Selection opens a single card. View Dream exposes the complete narrative, editing, analysis and related records. The archive has no image field, so each slide is local abstract artwork seeded from the selected record.
+Journal uses Guide’s numbered rows and one expanded excerpt. The Dreams globe is a rotating illustration. The interactive graph is the geographic record picker. Its markers represent individual records. Selection opens a single card. View Dream exposes the complete narrative, editing, analysis and related records. The archive has no image field, so each slide is local abstract artwork seeded from the selected record.

@@ -40,13 +40,19 @@ This revision supersedes the atmospheric rendering above.
 ## Dream continents and original components
 
 - components/ui/geo-globe.tsx takes a deterministic Halton sequence in longitude and sine of latitude. Natural Earth coastlines exclude water. Recursive median splits pair these slots to saved XYZ coordinates with record ID as a tie breaker. The projected positions are illustrative. Filtering only changes visibility.
-- The attached COBE example supplied the WebGL globe reference. Its independent map samples and example cities are excluded so every dot can be selected through the existing Three.js picker.
+- The attached COBE example supplied the WebGL globe reference. On the archive graph, its independent map samples and example cities are excluded so every dot can be selected through the existing Three.js picker.
 - [Kedhareswer’s Velvet Haze](https://github.com/Kedhareswer/21stdev-my-components/tree/7ad1f00bd632495d8fa67f1dabe5a24dc62e1944/components/velvet-haze) runs on Journal and Insights selections.
 - [Kedhareswer’s Frosted Folder Lookbook](https://github.com/Kedhareswer/21stdev-my-components/tree/7ad1f00bd632495d8fa67f1dabe5a24dc62e1944/components/frosted-folder-lookbook) was used in the earlier reader and is superseded by Reading Morph Card. Local canvas sheets and inline SVG grain replace remote fashion photography and data URLs under the existing content security policy. The original layout, springs, clip, hover and cover interaction are retained.
 - Glass Calendar remains uninstalled. The authenticated installer required Marketplace membership and no explicit license was available. No calendar code or demo media are included.
 
 ## Journal and reader sources
 
-- [Dillion Verma’s Globe](https://magicui.design/docs/components/globe) from @magicui/globe and [the registry composition](https://magicui.design/r/globe-demo.json). Journal uses COBE with its original map texture served locally for CSP. No city markers.
+- [Dillion Verma’s Globe](https://magicui.design/docs/components/globe) from @magicui/globe and [the registry composition](https://magicui.design/r/globe-demo.json). Explore uses COBE with its original map texture served locally for CSP. No city markers.
 - [Manu Arora’s Floating Dock](https://ui.aceternity.com/components/floating-dock) from @aceternity/floating-dock. The existing Minimalist Dock icon mapping uses Lucide. Destinations use ONEIR actions.
 - [Kedhareswer’s Reading Morph Card](https://github.com/Kedhareswer/21stdev-my-components/tree/7ad1f00bd632495d8fa67f1dabe5a24dc62e1944/components/reading-morph-card) from the author's public repository. The 21st.dev registry requested authentication. ArtCanvas from Glass Folder Cards supplies local scenes. See THIRD-PARTY.txt.
+
+## Explore controls and Favorites
+
+- [Kara UI Expandable Tabs](https://karaui.kamisama-v0.my.id/r/expandable-tabs.json) installed through shadcn. The registry component and ease constants are in components/ui/expandable-tabs.tsx and lib/ease.ts. Arrow navigation and focus restoration extend the original dismiss behavior. The upstream MIT notice is in THIRD-PARTY.txt.
+- The supplied Elastic Gallery export fdce1e32 provides Favorites. Local ArtCanvas scenes take the place of remote demo photographs and Next Image. The original flex transitions run across groups of up to five saved dreams.
+- The supplied Liquid Glass Button export e7d5ef3f provides the icon treatment, inset shadows and refraction filter. The app keeps its per-instance filter identifiers.

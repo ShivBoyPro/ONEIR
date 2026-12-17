@@ -7,3 +7,5 @@ Settings → Panel transparency → Opaque and the system reduced-transparency p
 The Insights range picker adapts the supplied sliding lens, clipped bands and thin rim to four text buttons. It samples the local background instead of shipping the sample grid or a remote font. Save report and Record reuse the supplied liquid button with independent filter IDs. Recording keeps the writing surface opaque.
 
 Floating Dock uses a neutral surface behind the magnifying icons. Keep the card free of an outer glass panel. Velvet Haze belongs on active controls, and Guide stays untextured.
+
+The feather uses the supplied Liquid Glass Button filter and paired light and dark edge shadows. Its accessible label distinguishes recording from resuming a draft. Retain opaque-mode overrides.

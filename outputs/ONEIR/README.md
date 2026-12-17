@@ -6,7 +6,7 @@ ONEIR is a private dream archive for macOS. It includes a relationship map, chro
 
 Use Node.js 22.20 or newer. Double-click **Start.command** to open the app at [127.0.0.1:4731](http://127.0.0.1:4731/). From Terminal, run `node server.mjs` in this directory and open the same address. No package install or API key is required.
 
-Choose **Record** to set your name and start the first entry. Date and narrative are enough. The app uses the local date by default. Keep the Terminal window open while using ONEIR. Stop it with Control-C. Keep the data folder independent from the app when replacing the source with an updated release.
+Choose the **feather icon** to set your name and start the first entry. Date and narrative are enough. The app uses the local date by default. Keep the Terminal window open while using ONEIR. Stop it with Control-C. Keep the data folder independent from the app when replacing the source with an updated release.
 
 - On the map, use the controls described under Particle interface below.
 - Press N to write, / to search, or Command-Enter in the editor to save. Wait for **Draft saved** before a planned shutdown.
@@ -71,7 +71,7 @@ The bridge requires a separately provisioned local work/phone-access directory a
 
 ## Particle interface
 
-Open the dream index using the search icon. Choose the ONEIR mark to switch archives. Drag to rotate Earth. Scroll or pinch inward to enter the hollow globe. Neutral dream markers form the continents. Their order follows archive coordinates. Coastlines remain faintly visible for smaller archives. Select a dream to see its card. Hover, focus or tap to preview it, then choose View Dream for details. Use Reset globe or press 0 with the map focused. Each point is one dream. Use the bottom dock to switch between Explore, Journal, Timeline, Connections, Insights, Reports, Ask and Settings. Choose Record to write. Use View all below a folder to reach records outside the fan.
+Explore opens with the rotating Dreams illustration. Select Dreams in the smaller toolbar for search or the dream index. Choose Graph → Open dream graph to see your archive. Choose the ONEIR mark to switch archives. Drag to rotate Earth. Scroll or pinch inward to enter the hollow globe. Neutral dream markers form the continents. Their order follows archive coordinates. Coastlines remain faintly visible for smaller archives. Select a dream to see its card. Hover, focus or tap to preview it, then choose View Dream for details. Use Reset globe or press 0 with the map focused. Each point is one dream. Use the bottom dock to switch between Explore, Journal, Favorites, Timeline, Connections, Insights, Reports, Ask and Settings. Choose the feather to write. Choose Favorite in the full reader to save a dream to Favorites. Select it again to remove it. Use View all below a folder to reach records outside the fan.
 
 The checked-in browser bundle runs without installing packages. For frontend development use Node 22.20 or later, then run the following from this directory.
 

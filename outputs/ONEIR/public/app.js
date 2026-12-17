@@ -1,6 +1,6 @@
 import {
   navigation,
-  dreamCard, journal,
+  dreamCard, journal, explore, favorites,
   release,
   heading,
   collections,
@@ -121,6 +121,7 @@ function popup(title, html) {
 const nav = {
   Universe: "Explore",
   Journal: "Journal",
+  Favorites: "Favorites",
   Connections: "Connections",
   Insights: "Insights",
   Reports: "Reports",
@@ -191,10 +192,15 @@ function go(p, id) {
     }
   }
   if (S.warning) notice(S.warning);
-  if (!document.body.classList.contains("space")) reveal(main);
+  if (!document.body.classList.contains("space")) reveal(main, 0);
 }
 function home(id) {
-  universe(id);
+  if (id || entityIds) return universe(id === graphView ? undefined : id);
+  main.innerHTML = '<div id="explore"></div>';
+  const latest=S.dreams.reduce((a,d)=>!a||d.date>a.date?d:a,null);
+  explore($("#explore"),S.dreams.length,latest);
+  reveal($("#explore"), 0);
+
 }
 const labels = {
   during: "Dream emotions",
@@ -315,7 +321,10 @@ window.onpagehide = () => flush();
 document.onvisibilitychange = () => {
   if (document.hidden) flush();
 };
+const graphView = Symbol("graph");
 const actions = { Close: close, Record: (id) => go("Record", id) };
+actions.Map = () => go("Universe",graphView);
+actions.MapGuide = () => {actions.Map();actions.Legend()};
 actions.Switch = () =>
   popup(
     "Choose archive",
@@ -346,7 +355,7 @@ document.onclick = (e) => {
   let [k, id] = a.split(":");
   if (
     ["Universe", "Timeline"].includes(page) &&
-    ["Universe", "Timeline"].includes(k) &&
+    k === "Timeline" &&
     page !== k &&
     $("#map")
   ) {
@@ -356,7 +365,7 @@ document.onclick = (e) => {
   if (k === "Timeline" && page === "Timeline") return;
   if (k === "Read") {
     close();
-    if (page === "Universe") actions.Locate(id);
+    if (page === "Universe" && $("#map")) actions.Locate(id);
     else go("Universe", id);
     return;
   }
@@ -382,6 +391,13 @@ const views = {
     universe();
     actions.Time();
   },
+};
+views.Favorites = () => {
+  const ids=S.prefs.favorites||[];
+  const records=S.dreams.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,title:title(d),date:d.date}));
+  shell("Favorites", records.length ? '<div id="favorites"></div>' :
+    '<p>Choose Favorite in a dream’s details to keep it here.</p>'+btn("Journal","Browse journal"));
+  if(records.length) favorites($("#favorites"),records);
 };
 views.Index = () => {
   shell(
@@ -558,7 +574,7 @@ views.Settings = () => {
        ),
      )
      .join("") || "<p>No reviewed connections yet.</p>"
- }</details>${["axes", "plane", "indicator"].map((k, i) => select(k, ["Coordinate axes", "Reference plane", "Orientation indicator"][i], p[k] || "On", ["On", "Off"])).join("")}
+ }</details>${["axes", "plane", "indicator"].map((k, i) => select(k, ["Axes during movement", "Plane during movement", "Compass during movement"][i], p[k] || "On", ["On", "Off"])).join("")}
  ${input("opacity", "Grid opacity (%)", p.opacity ?? 6, "range", 'min="0" max="10"')}
  <details><summary>Spatial layout · v${p.layout || 0}</summary><p>Rebuild moves related groups closer. Restore a previous version at any time.</p>${btn("Layout:new", "Rebuild layout") + btn("Layout:0", "Original") + (p.layouts || []).map((l, i) => btn("Layout:" + (i + 1), "v" + (i + 1) + " · " + l.created.slice(0, 10))).join("")}</details><h2>AI analysis</h2><p>${demo ? "Fictional examples use local matching." : "Offline matching is active by default."}</p>
  <details><summary>Local model and privacy</summary><p>A local Ollama model receives the entry, notes, related IDs, corrections and research notes. Use a downloaded model with cloud disabled.</p>
@@ -628,6 +644,7 @@ function buckets(ds, k) {
 let entityIds;
 actions.Category = (i) => views.Connections(Number(i));
 views.Connections = (index = 0) => {
+  index = Number(index);
   shell(
     "Connections",
     `<div class="tabs">${keys.map((k, i) => btn("Category:" + i, ["People", "Places", "Objects", "Themes", "Emotions", "Waking"][i])).join("")}</div><div id="folders"></div><div id="entities"></div>`,
@@ -1022,11 +1039,11 @@ function universe(id) {
       source = related(d);
     }
     reader.classList.remove("expanded");
-    reader.innerHTML = `<div id="dream-card"></div>${btn("Exit","","x","card-close","Close dream")}<div id="dream-details" hidden><div class="row spread"><small>${demo ? "Demo archive · " : ""}${esc(d.date)} ${esc(d.time)}</small>${btn("Fold","Back to card","arrow-left")}</div><h1>${esc(title(d))}</h1><div class="prose">${esc(d.text)}</div>
- <div class="row wrap">${btn("Record:" + d.id, "Edit", "pencil") + btn("More", "Analysis & details")}</div><div id="extra" hidden></div>
+    reader.innerHTML = `<div id="dream-card"></div>${btn("Exit","","x","card-close","Close dream")}<div id="dream-details" hidden><div class="row detail-top">${btn("Fold","","arrow-left","","Back to card")}<small>${esc(d.date)} ${esc(d.time||"")}</small></div><h1>${esc(title(d))}</h1><div class="prose">${esc(d.text)}</div>
+ <div class="row wrap detail-actions"><button id="favorite" aria-pressed="${!!S.prefs.favorites?.includes(d.id)}">Favorite</button>${btn("Record:" + d.id, "Edit", "pencil") + btn("More", "Analysis & details")}</div><div id="extra" hidden></div>
  ${
    source.length
-     ? `<section><h2>Related to ${esc(title(origin))}</h2>${[
+     ? `<details><summary>Related dreams</summary>${[
          origin,
          ...source.map((n) => n.x),
        ]
@@ -1050,11 +1067,24 @@ function universe(id) {
          )
          .join(
            "",
-         )}${origin !== d ? btn("Explore", "Explore from here") : ""}</section>`
+         )}${origin !== d ? btn("Explore", "Explore from here") : ""}</details>`
      : ""
  }</div>`;
     release();
     const details = $("#dream-details"), card = $("#dream-card");
+    const star = $("#favorite");
+    star.onclick = async () => {
+      const ids=new Set(S.prefs.favorites || []);
+      if(ids.has(d.id)) ids.delete(d.id); else ids.add(d.id);
+      star.disabled=true;
+      try {
+        const updated=await api("profile",{...S.prefs,favorites:[...ids]});
+        S.prefs=updated.prefs;
+        star.setAttribute("aria-pressed",String(ids.has(d.id)));
+        notice(ids.has(d.id)?"Added to Favorites":"Removed from Favorites");
+      } catch {notice("Could not update Favorites")}
+      finally {star.disabled=false}
+    };
     const expandDream = () => {
       reader.classList.add("expanded");
       card.hidden = true;

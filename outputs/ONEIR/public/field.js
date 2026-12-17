@@ -170,6 +170,7 @@ export function field({
     ];
   }
   function guides(dx, dy, z, light) {
+    if (!fade) return [];
     const lines = [],
       c = light ? 0 : 1,
       R = extent * 1.17;
@@ -380,7 +381,7 @@ export function field({
     paint?.(
       data,
       lines,
-      prefs.plane === "Off"
+      !fade || prefs.plane === "Off"
         ? null
         : {
             view: [w / 2 + dx, h / 2 - dy, dpr, base * extent * 5],
@@ -635,6 +636,7 @@ export function field({
     e.preventDefault();
     if (!wheelTime || performance.now() - wheelTime > 300) remember();
     wheelTime = performance.now();
+    fade = 1;
     zoom(Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY);
   };
   overlay.onpointerdown = (e) => {

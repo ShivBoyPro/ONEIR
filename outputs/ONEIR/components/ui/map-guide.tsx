@@ -8,7 +8,7 @@ const questions = [
   ],
   [
     "How do I move around?",
-    "Drag to look around. Scroll or pinch to zoom. The XYZ indicator shows your orientation.",
+    "Drag to look around. Scroll or pinch to zoom. The XYZ indicator appears during movement.",
   ],
   [
     "How do I read a dream?",

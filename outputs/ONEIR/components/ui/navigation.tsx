@@ -3,12 +3,12 @@ import { flushSync } from "react-dom";
 import { useState } from "react";
 import { Feather, ChevronLeft, ChevronRight } from "lucide-react";
 import {FloatingDock} from "./floating-dock";
-import {Orbit,BookOpen,Clock3,Network,ChartNoAxesColumn,FileText,Sparkles,Settings,Plus} from "lucide-react";
+import {Orbit,BookOpen,Clock3,Network,ChartNoAxesColumn,FileText,Sparkles,Settings,Plus,Star} from "lucide-react";
 import DreamMorphCard from "./reading-morph-card";
 import DreamsGlobe from "./dreams-globe";
 import VelvetHaze from "./velvet-haze";
 import {ArtCanvas,ArtPreset} from "./glass-folder-cards";
-const destinations={Universe:Orbit,Journal:BookOpen,Timeline:Clock3,Connections:Network,Insights:ChartNoAxesColumn,Reports:FileText,Ask:Sparkles,Settings};
+const destinations={Universe:Orbit,Journal:BookOpen,Favorites:Star,Timeline:Clock3,Connections:Network,Insights:ChartNoAxesColumn,Reports:FileText,Ask:Sparkles,Settings};
 import { LiquidButton } from "./liquid-glass-button";
 import FlipText from "./flip-text";
 import GlassFolder, { hashString } from "./glass-folder-cards";
@@ -43,11 +43,12 @@ export function navigation(
     document.querySelector("#compose")!,
     <LiquidButton
       data-a="Record"
-      size="lg"
+      size="icon"
+      title={draft ? "Resume draft" : "Record a dream"}
       aria-label={draft ? "Resume draft" : "Record a dream"}
     >
       <Feather />
-      {draft ? "Resume" : "Record"}
+
     </LiquidButton>,
   );
 }
@@ -241,9 +242,37 @@ function Journal({entries}:{entries:Entry[]}) {
       })}
       {entries.length>limit && <button onClick={()=>setLimit(limit+24)}>Show more dreams</button>}
     </div>
-    <div className="journal-art"><DreamsGlobe/></div>
+
   </div>
 }
 export function journal(host:HTMLElement,entries:Entry[]) {
   mount(host,<Journal entries={entries}/>);
+}
+
+import { ExpandableTabs } from "./expandable-tabs"
+import { ElasticGallery } from "./elastic-gallery"
+
+export function favorites(host:HTMLElement, records:RecordView[]){
+  mount(host,<>{Array.from({length:Math.ceil(records.length/5)},(_,i)=>
+    <ElasticGallery key={i} items={records.slice(i*5,i*5+5).map(d=>({...d,category:d.date}))}/>)}</>)
+}
+
+export function explore(host:HTMLElement, count:number, latest?:RecordView){
+  const panels:[string,typeof Orbit,[string,string][]][]=[
+    ["Dreams",BookOpen,[["Index",count+" dreams"],["Search","Search dreams"],["Record","New dream"]]],
+    ["Themes",Network,[["Connections:3","Recurring themes"],["Connections:4","Emotions"]]],
+    ["Timeline",Clock3,[["Timeline","Browse by date"],...(latest?[[`Read:${latest.id}`,"Latest dream"] as [string,string]]:[])]],
+    ["Graph",Orbit,[["Map","Open dream graph"],["MapGuide","Movement guide"]]],
+    ["Settings",Settings,[["Switch","Switch archive"],["Settings","Appearance & data"]]]
+  ]
+  mount(host,<>
+    <DreamsGlobe/>
+    <div className="explore-tools">
+      <ExpandableTabs items={panels.map(([label,Icon,actions])=>({
+        id:label,label,icon:<Icon size={16}/>,
+        content:<div className="explore-actions">{actions.map(([key,text])=>
+          <button key={key} data-a={key}>{text}</button>)}</div>
+      }))}/>
+    </div>
+  </>)
 }

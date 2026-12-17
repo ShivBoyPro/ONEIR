@@ -137,9 +137,29 @@ try {
       await fit(count);
     };
     await p.goto(base + "#demo");
+    const tab = name => click('[role=tab][aria-label="'+name+'"]');
+    const graph = async () => {
+      await tab("Graph");
+      await click('[role=tabpanel] [data-a=Map]');
+      await p.waitForSelector("#map[data-ready=true]");
+    };
+    await p.waitForSelector(".dreams-globe canvas");
+    await shot("explore");
+    await tab("Dreams");
+    await p.locator('[role=tab][aria-label=Dreams]').press("ArrowRight");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector('[role=tabpanel][aria-label=Themes]');
+    await p.keyboard.press("Escape");
+    await p.waitForSelector('[role=tabpanel]',{state:"hidden"});
+    await tab("Settings");
+    await tab("Timeline");
+    await shot("tools");
+    await p.mouse.click(5,100);
+    await p.waitForSelector('[role=tabpanel]',{state:"hidden"});
+    await graph();
     const first = await fit(30);
     await p.waitForSelector(".oneir-dock");
-    await shot("explore");
+    await shot("graph");
     await outside(30);
     await click("[data-a=Legend]");
     assert.equal(await p.locator(".guide canvas").count(),0);
@@ -168,6 +188,7 @@ try {
     await click("[data-a=Fit]");
     assert.deepEqual(await fit(30), first);
     await p.reload();
+    await graph();
     await fit(30);
     const point = await p.evaluate(() =>
       g.points
@@ -203,6 +224,8 @@ try {
     await shot("morph");
     await click(".rmc-btn");
     await p.waitForSelector("#reader .prose");
+    await click("#favorite");
+    await p.waitForSelector("#favorite[aria-pressed=true]");
     await shot("details");
     await click("[data-a=More]");
     await p.waitForSelector("#extra section");
@@ -214,13 +237,27 @@ try {
     await nav("Timeline");
     await shot("timeline");
     await nav("Universe");
+    await graph();
     await click("[data-a=Index]");
     await shot("index");
+    await nav("Favorites");
+    await p.waitForSelector(".favorites-gallery canvas");
+    await shot("favorites");
+    await click(".favorites-gallery [role=button]");
+    await p.waitForSelector("#reader .rmc-card");
+    await click("[data-a=Exit]");
     await nav("Journal");
-    await p.waitForSelector(".dreams-globe canvas");
+    assert.equal(await p.locator(".dreams-globe").count(),0);
     await click("#library section:nth-child(2) .entry");
     await p.waitForSelector(".entry[aria-expanded=true] canvas");
     await shot("journal");
+    await nav("Universe");
+    await tab("Themes");
+    await click('[role=tabpanel] [data-a="Connections:3"]');
+    await p.waitForSelector(".tabs button:nth-child(4).current");
+    await nav("Universe");
+    await tab("Graph");
+    await p.keyboard.press("Escape");
     await nav("Connections");
     await p.waitForTimeout(550);
     await click(".gf-hit");
@@ -258,6 +295,7 @@ try {
     await shot("settings");
     await click(".workspace");
     await click('[data-a="Preset:1000"]');
+    await graph();
     await fit(1000);
     await shot("1000");
     await outside(1000);

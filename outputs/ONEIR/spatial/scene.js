@@ -139,14 +139,27 @@ export function field({
   compass.width = compass.height = 176;
   if (prefs.indicator !== "Off") canvas.after(compass);
   const ctx = compass.getContext("2d");
-  let previous = "";
+  let previous = "", motionEnd;
   const draw = galaxy.render.bind(galaxy);
   galaxy.render = () => {
     if (!canvas.isConnected || timelineOn || canvas.dataset.ready === "lost")
       return;
     update();
     draw();
-    const key = galaxy.camera.quaternion.toArray().join();
+    const key = [...galaxy.camera.quaternion.toArray(),galaxy.camera.fov,galaxy.camera.position.length()].map(n=>n.toFixed(5)).join();
+    if (previous && key!==previous) {
+      plane.visible=prefs.plane!=="Off";
+      axis.visible=prefs.axes!=="Off";
+      compass.classList.add("moving");
+      clearTimeout(motionEnd);
+      motionEnd=setTimeout(()=>{
+        plane.visible=axis.visible=false;
+        compass.classList.remove("moving");
+        galaxy.request();
+      },320);
+      if(motion.matches) galaxy.request();
+    }
+    if(!compass.isConnected) previous=key;
     if (key !== previous && compass.isConnected) {
       previous = key;
       ctx.clearRect(0, 0, 176, 176);
@@ -178,8 +191,7 @@ export function field({
   const [plane, axis] = galaxy.scene.children.filter(
     (object) => !previousObjects.has(object),
   );
-  plane.visible = prefs.plane !== "Off";
-  axis.visible = prefs.axes !== "Off";
+  plane.visible = axis.visible = false;
   if (prefs.opacity != null)
     plane.material.uniforms.opacityScale.value = Number(prefs.opacity) / 6;
   const resize = () => {
@@ -363,6 +375,7 @@ export function field({
       galaxy.renderer.dispose();
       galaxy.renderer.forceContextLoss();
       timelineCanvas.remove();
+      clearTimeout(motionEnd);
       compass.remove();
       galaxy.labelLayer.remove();
     },
