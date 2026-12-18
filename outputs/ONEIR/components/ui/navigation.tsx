@@ -1,7 +1,7 @@
 import { createRoot, Root } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { useState } from "react";
-import { Feather, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Search, ArrowUpRight, ArrowRight, Feather, ChevronLeft, ChevronRight } from "lucide-react";
 import {FloatingDock} from "./floating-dock";
 import {Orbit,BookOpen,Clock3,Network,ChartNoAxesColumn,FileText,Sparkles,Settings,Plus,Star} from "lucide-react";
 import DreamMorphCard from "./reading-morph-card";
@@ -21,7 +21,7 @@ function mount(host: Element, content: React.ReactNode) {
 }
 export function release() {
   for (const [host, root] of roots)
-    if (!host.isConnected) {
+    if (!host.isConnected && !host.closest("[data-retained]")) {
       root.unmount();
       roots.delete(host);
     }
@@ -39,6 +39,9 @@ export function navigation(
       }))}/>
     </div>,
   );
+  mount(document.querySelector("#quick")!,<button data-a="Quick" aria-label="Search dreams and commands" aria-keyshortcuts="Meta+k Control+k">
+    <Search aria-hidden/>Search dreams<Kbd>⌘ K</Kbd>
+  </button>)
   mount(
     document.querySelector("#compose")!,
     <LiquidButton
@@ -152,7 +155,7 @@ function Statistics({ cards }: { cards: WarpCard[] }) {
           minHeight: 0,
           height: "auto",
           aspectRatio: "720/440",
-          maxHeight: "min(62svh,620px)",
+          maxHeight: "clamp(300px,calc(100svh - 478px),550px)",
           borderRadius: 0,
         }}
       />
@@ -215,14 +218,22 @@ export function dreamCard(host: HTMLElement,d:Dream,read:()=>void) {
     })} onResume={read} width="100%" height="min(544px, 71dvh)" />);
 }
 
-type Entry = RecordView & {text:string; tone:string};
-function Journal({entries}:{entries:Entry[]}) {
+type Entry = RecordView & {text:string; tone:string;favorite:boolean};
+function Journal({entries,blank}:{entries:Entry[];blank:boolean}) {
   const [selected,setSelected]=useState<string|null>(entries[0]?.id??null);
   const [limit,setLimit]=useState(24);
   const active=selected && !entries.some(e=>e.id===selected)?entries[0]?.id:selected;
+  if(blank) return <Empty>
+    <EmptyHeader>
+      <EmptyMedia variant="icon"><BookOpen/></EmptyMedia>
+      <EmptyTitle>Your journal is empty</EmptyTitle>
+      <EmptyDescription>Start with a place, a feeling or a detail you remember.</EmptyDescription>
+    </EmptyHeader>
+    <button className="primary" data-a="Record"><Feather/>Record your first dream</button>
+  </Empty>
   return <div className="journal-layout">
     <div className="journal-list">
-      {!entries.length && <p>No matching dreams.</p>}
+      {!entries.length && <Empty><EmptyHeader><EmptyTitle>No dreams found</EmptyTitle><EmptyDescription>Try a shorter search or clear the filters.</EmptyDescription></EmptyHeader><button data-a="Journal">Clear filters</button></Empty>}
       {entries.slice(0,limit).map((d,i)=>{
         const open=active===d.id;
         return <section key={d.id}>
@@ -230,12 +241,13 @@ function Journal({entries}:{entries:Entry[]}) {
             onClick={()=>setSelected(open?null:d.id)}>
             {open && <VelvetHaze height="100%" preset="chrome" maxDpr={1} className="tab-haze"/>}
             <b>{String(i+1).padStart(2,"0")}</b>
-            <span>{d.title}<small>{d.date}</small></span>
+            <span>{d.title}<small>{d.date}{d.tone?" · "+d.tone:""}</small></span>
             <Plus size={17} strokeWidth={1.35}/>
           </button>
           <div id={"entry-"+i} className="journal-excerpt" aria-hidden={!open}>
-            <div><p>{d.text}{d.text.length===180?"…":""}</p>
-              <button tabIndex={open?0:-1} data-a={"Read:"+d.id}>View Dream</button>
+            <div><p>{d.text}</p>
+              <button tabIndex={open?0:-1} data-a={"Read:"+d.id}>View Dream <ArrowRight/></button>
+              <button className="star-entry" tabIndex={open?0:-1} aria-pressed={d.favorite} data-a={"Star:"+d.id}><Star/>Favorite</button>
             </div>
           </div>
         </section>
@@ -245,8 +257,8 @@ function Journal({entries}:{entries:Entry[]}) {
 
   </div>
 }
-export function journal(host:HTMLElement,entries:Entry[]) {
-  mount(host,<Journal entries={entries}/>);
+export function journal(host:HTMLElement,entries:Entry[],blank=false) {
+  mount(host,<Journal entries={entries} blank={blank}/>);
 }
 
 import { ExpandableTabs } from "./expandable-tabs"
@@ -267,6 +279,12 @@ export function explore(host:HTMLElement, count:number, latest?:RecordView){
   ]
   mount(host,<>
     <DreamsGlobe/>
+    <div className="graph-action">
+      <button data-a={count?"Map":"Record"}>
+        {count?"Open dream graph":"Record your first dream"} <ArrowUpRight aria-hidden/>
+      </button>
+      {count>0 && <button data-a="Index">{count.toLocaleString("en-US")} {count===1?"dream":"dreams"}</button>}
+    </div>
     <div className="explore-tools">
       <ExpandableTabs items={panels.map(([label,Icon,actions])=>({
         id:label,label,icon:<Icon size={16}/>,
@@ -276,3 +294,75 @@ export function explore(host:HTMLElement, count:number, latest?:RecordView){
     </div>
   </>)
 }
+
+import { Command, CommandInput, CommandList, CommandGroup, CommandItem, CommandEmpty } from "./command"
+import { Kbd } from "./kbd"
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "./empty"
+import { AnimatedBackground } from "./animated-background"
+import { useReducedMotion } from "motion/react"
+
+export function emptyFavorites(host:HTMLElement){
+  mount(host,<Empty>
+    <EmptyHeader>
+      <EmptyMedia variant="icon"><Star/></EmptyMedia>
+      <EmptyTitle>No favorites yet</EmptyTitle>
+      <EmptyDescription>Choose the star beside a journal entry to keep it here.</EmptyDescription>
+    </EmptyHeader>
+    <button className="primary" data-a="Journal">Browse journal <ArrowRight/></button>
+  </Empty>)
+}
+
+type FinderProps = {
+  recent:RecordView[]
+  lookup:(query:string)=>Promise<RecordView[]>
+  commands:[string,string][]
+  choose:(action:string)=>void
+}
+function Finder({recent,lookup,commands,choose}:FinderProps){
+  const [input,setInput]=useState("")
+  const query=input.trim()
+  const [result,setResult]=useState<{query:string; rows:RecordView[];error?:boolean}>()
+  useEffect(()=>{
+    if(!query) return
+    let current=true
+    const timer=setTimeout(async()=>{
+      try{
+        const rows=await lookup(query)
+        if(current)setResult({query,rows})
+      }catch{
+        if(current)setResult({query,rows:[],error:true})
+      }
+    },140)
+    return ()=>{current=false;clearTimeout(timer)}
+  },[query,lookup])
+  const pending=!!query && result?.query!==query
+  const rows=!query?recent:pending?[]:result?.rows||[]
+  const actions=commands.filter(([name])=>name.toLowerCase().includes(query.toLowerCase()))
+  return <Command label="Dreams and actions" loop shouldFilter={false}>
+    <CommandInput autoFocus value={input} onValueChange={setInput} placeholder="Search dreams or type a command…"/>
+    <CommandList key={query} aria-busy={pending}>
+      {pending && <p role="status">Searching…</p>}
+      {!pending && <CommandEmpty>{query && result?.error?"Search unavailable. Try again.":"No matches. Try a title, date or theme."}</CommandEmpty>}
+      {rows.length>0 && <CommandGroup heading={query?"Dreams":"Recent dreams"}>
+        {rows.map(d=><CommandItem key={d.id} value={"dream-"+d.id} onSelect={()=>choose("Read:"+d.id)}>
+          <BookOpen/><span>{d.title}</span><small>{d.date}</small>
+        </CommandItem>)}
+      </CommandGroup>}
+      {actions.length>0 && <CommandGroup heading="Actions">
+        {actions.map(([label,key])=><CommandItem key={key} value={key} onSelect={()=>choose(key)}>
+          <ArrowUpRight/>{label}
+        </CommandItem>)}
+      </CommandGroup>}
+    </CommandList>
+    <div className="finder-help"><Kbd>↑ ↓</Kbd> Navigate <Kbd>↵</Kbd> Open <Kbd>esc</Kbd> Close</div>
+  </Command>
+}
+export function finder(host:HTMLElement,props:FinderProps){mount(host,<Finder {...props}/>)}
+
+function Prompts({questions}:{questions:string[]}){
+  const reduced=useReducedMotion()
+  return <AnimatedBackground enableHover className="prompt-bg" transition={reduced?{duration:0}:{type:"spring",stiffness:390,damping:36}}>
+    {questions.map((q,i)=><button key={q} data-id={String(i)} data-a={"Example:"+i}>{q}<ArrowUpRight/></button>)}
+  </AnimatedBackground>
+}
+export function prompts(host:HTMLElement,questions:string[]){mount(host,<Prompts questions={questions}/>)}

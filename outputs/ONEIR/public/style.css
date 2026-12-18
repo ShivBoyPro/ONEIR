@@ -2260,3 +2260,121 @@ body[data-page=Journal] article {width:min(740px,92vw)}
  #explore .dreams-globe>div.top-28 {top:23dvh}
  .explore-tools {bottom:78px}
 }
+
+/* Mac archive */
+.graph-action,#quick {display:none}
+.journal-excerpt button {display:inline-flex;margin-right:20px;color:var(--dim);gap:7px}
+.journal-excerpt button:hover,.journal-excerpt [aria-pressed=true]{color:var(--ink)}
+.star-entry[aria-pressed=true] svg {fill:currentColor}
+[data-slot=empty]{min-height:42vh;gap:24px}
+[data-slot=empty-icon]{background:var(--hover);border-radius:50%;height:52px;width:52px}
+[data-slot=empty-title]{font-size:22px;letter-spacing:-.035em}
+[data-slot=empty-description]{color:var(--dim);max-width:34ch;line-height:1.6}
+#suggestions {display:grid;margin-top:26px}
+#suggestions button {width:100%;text-align:left;justify-content:start;border-radius:10px;padding:14px 18px}
+#suggestions button>div.z-10 {display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%}
+#suggestions button:hover {background:transparent}
+.prompt-bg {background:var(--panel);border-radius:inherit}
+#answer[aria-busy]::before {content:"Searching dreams…";display:block;padding:24px 0;color:var(--dim)}
+#answer .item {line-height:1.55}
+#answer .item h2 {font-size:18px;margin:4px 0}
+#prefs h2 {color:var(--ink)}
+.report-group>summary {font-weight:550}
+#issue .report-group>summary,.publication .report-group>summary {display:block;font-size:16px;padding:15px 0;color:var(--ink);cursor:pointer}
+.report-group>summary::after {content:"+";float:right;font-weight:400}
+.report-group[open]>summary::after {content:"−"}
+.report-group .calendar {margin-block:16px}
+.publication details:not([open])>summary:hover {color:var(--ink)}
+#edit .composer + div small {color:var(--dim)}
+.editor-heading {margin:0 0 24px}
+#quick button,.graph-action button:first-child {background:color-mix(in srgb,var(--ink) 5%,var(--panel));border:1px solid var(--rule);border-radius:999px;color:var(--dim);gap:12px}
+#quick button:hover,.graph-action button:first-child:hover {background:color-mix(in srgb,var(--ink) 12%,var(--panel));color:var(--ink)}
+kbd[data-slot=kbd]{font:500 12px Inter,sans-serif;letter-spacing:.015em;background:var(--hover);color:var(--dim);padding:3px 6px;min-height:22px;border-radius:5px}
+#quick kbd {margin-left:auto;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+dialog:has(#finder) {padding:0;width:min(600px,92vw);max-height:86vh;overflow:hidden}
+dialog:has(#finder)>.row{position:absolute;top:10px;right:10px;z-index:1}
+dialog:has(#finder) h2{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#finder [cmdk-root]{background:var(--panel)}
+#finder [cmdk-input-wrapper],#finder [data-slot=command-input-wrapper]{height:62px;gap:14px;padding:0 60px 0 22px;border-bottom:1px solid var(--rule)}
+#finder [cmdk-input]{background:none;outline:0;border:0;box-shadow:none;font-size:16px;padding:0}
+#finder [cmdk-list]{max-height:min(51dvh,470px);scroll-padding:8px}
+#finder [cmdk-list-sizer]{padding:8px}
+#finder [cmdk-group-heading]{padding:12px;color:var(--dim);font-size:12px;font-weight:550}
+#finder [cmdk-item]{display:flex;align-items:center;gap:14px;border-radius:10px;padding:12px;cursor:pointer;transition:background .13s}
+#finder [cmdk-item]>span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#finder [cmdk-item] small {margin-left:auto;color:var(--dim);white-space:nowrap}
+#finder [cmdk-item] svg {color:var(--dim)}
+#finder [cmdk-item][data-selected=true]{background:var(--hover);color:var(--ink)}
+#finder [cmdk-empty],#finder [role=status]{padding:24px 18px}
+.finder-help {display:flex;align-items:center;gap:9px;padding:12px 20px;color:var(--dim);border-top:1px solid var(--rule);font-size:12px}
+.finder-help kbd:not(:first-child){margin-left:10px}
+@media(min-width:1000px){
+ #quick {display:block;position:absolute;top:19px;left:50%;transform:translateX(-50%)}
+ body.space #quick{position:fixed}
+ #quick button{width:clamp(345px,32vw,480px);height:48px;padding:0 14px 0 20px}
+ body:has(#map) #quick,body[data-page=Record] #quick,.explore-tools {display:none}
+ #explore .dreams-globe>span {margin-top:clamp(92px,12vh,156px);font-size:clamp(90px,17dvh,190px)}
+ #explore .dreams-globe>div.top-28 {top:max(199px,32dvh);width:100%}
+ .graph-action {position:absolute;top:calc(clamp(92px,12vh,156px) + clamp(90px,17dvh,190px) + 14px);display:flex;gap:8px;align-items:center}
+ .graph-action button:first-child {color:var(--ink);padding:0 18px;min-height:42px}
+ .graph-action button+button {font-variant-numeric:tabular-nums;border-radius:24px}
+ .oneir-dock .dock-desktop {background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);gap:10px;padding-inline:13px;border-radius:22px}
+ .dock-desktop a>div {background:transparent}
+ .dock-desktop a[aria-current]>div {background:var(--hover);color:var(--ink)}
+ .dock-desktop a>div>div.absolute {font-size:12px;border:0;background:var(--hover);box-shadow:0 3px 18px #0002;line-height:1.65;padding:3px 10px;top:-36px;border-radius:8px;color:var(--ink)}
+ .dock-desktop a:focus-visible {outline:2px solid var(--ink);border-radius:50%}
+ html[data-opaque=true] .oneir-dock .dock-desktop{background:var(--panel);backdrop-filter:none}
+ body:not(.space) article {padding-bottom:44px;margin-top:clamp(22px,4vh,48px)}
+ body:not(.space) article>div:first-child>h1,.editor-heading {font-size:clamp(33px,3vw,42px);font-weight:550;letter-spacing:-.045em;line-height:1.15}
+ body:not(.space) article>div:first-child:has(h1){margin-bottom:24px}
+ #filters,#index-filter {align-items:start}
+ #filters input[type=search],#index-filter input[type=search],#filters select{height:44px;border-radius:12px;padding-inline:16px}
+ #filters summary,#index-filter summary {line-height:44px;padding:0}
+ #filters details[open],#index-filter details[open] {flex-basis:100%;order:3}
+ #filters:has(details[open]),#index-filter:has(details[open]){display:flex;flex-wrap:wrap}
+ .journal-excerpt p {color:var(--ink);font-size:16px;line-height:1.7;max-width:64ch;margin:8px 0 10px}
+ .journal-list .entry {font-size:17px;padding-block:16px;border-radius:10px}
+ .journal-list .entry small{opacity:1;color:var(--dim);font-size:13px;letter-spacing:0}
+ body[data-page=Ask] article {max-width:720px}
+ #ask {padding:7px 9px 7px 12px;border-radius:24px;border:1px solid var(--rule)}
+ #ask input {background:none;font-size:16px}
+ #ask:focus-within {border-color:var(--dim)}
+ #ask input:focus {outline:none}
+ #edit .composer {border-radius:18px;padding:22px 26px}
+ #edit .composer .title {font-size:26px;letter-spacing:-.035em}
+ #edit .composer .story {min-height:clamp(145px,23vh,310px);line-height:1.75;font-size:17px}
+ #prefs {row-gap:5px}
+ #prefs h2 {font-size:16px;letter-spacing:-.02em}
+ #prefs>label,#prefs>details {padding:12px 16px;border-radius:10px}
+ #prefs>label select,#prefs>label input {color:var(--ink)}
+ body[data-page=Reports] .item {padding:20px 12px}
+ body[data-page=Reports] .item h2 {margin:6px 0;font-size:21px;font-weight:500;letter-spacing:-.025em}
+ body[data-page=Reports] .item p {color:var(--dim)}
+ body[data-page=Insights] article {margin-top:8px}
+ .stat-controls {margin:0 auto 10px}
+ #issue>.row {justify-content:center}
+ #issue .publication {margin-top:36px}
+}
+@media(prefers-reduced-transparency:reduce){
+ .oneir-dock .dock-desktop{background:var(--panel);backdrop-filter:none}
+}
+#finder {margin-top:0}
+[data-slot=empty]{border:none}
+@media(min-width:1000px) {
+ body:not(.space){height:100dvh;overflow:hidden}
+ body:not(.space) main {height:calc(100dvh - 184px);overflow-y:auto;overflow-x:clip;scroll-padding-block:18px;overscroll-behavior:contain}
+ body[data-page=Journal] #quick,body[data-page=Index] #quick {display:none}
+ body[data-page=Journal] article,body[data-page=Index] article {margin-top:12px}
+ /* Extend the existing light falloff to the edges on wide displays. */
+ #explore .dreams-globe {overflow:visible}
+ #explore .dreams-globe>div.pointer-events-none {width:100vw;left:50%;transform:translateX(-50%)}
+ body>aside:not(:empty) {
+   left:auto;right:26px;bottom:auto;top:86px;transform:none;
+   max-width:min(340px,32vw);overflow-wrap:anywhere;
+   pointer-events:none;border-radius:13px;line-height:1.5
+ }
+ .graph-action{z-index:2}
+ body[data-page=Record] article {margin-top:12px}
+ #edit .composer .title {margin-bottom:14px}
+ .oneir-dock a:focus-visible>div {background:var(--hover)}
+}

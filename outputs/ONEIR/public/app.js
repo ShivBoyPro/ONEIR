@@ -1,6 +1,6 @@
 import {
   navigation,
-  dreamCard, journal, explore, favorites,
+  dreamCard, journal, explore, favorites, emptyFavorites, finder, prompts,
   release,
   heading,
   collections,
@@ -101,7 +101,7 @@ function close() {
   document.body.append($("aside"));
   closeDialog(modal, () => {
     modal.close();
-    if (modal.querySelector("#guide-root")) {
+    if (modal.querySelector("#guide-root,#finder")) {
       modal.replaceChildren();
       release();
     }
@@ -137,13 +137,16 @@ const record = () =>
     "primary",
   );
 function header() {
+  document.title=(nav[page]||page)+" · ONEIR";
   document.body.dataset.page = page;
   document.body.dataset.demo = demo;
   if (!$("#destinations"))
     $("header").innerHTML =
-      `<button data-a="Switch" class="workspace" aria-label="Switch archive"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4.6"/></svg><b>ONEIR</b><span>${demo ? "Demo archive" : "My archive"}</span>${icon("chevron-right")}</button><div id="destinations"></div><div id="compose"></div>`;
+      `<button data-a="Switch" class="workspace" aria-label="Switch archive"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4.6"/></svg><b>ONEIR</b><span>${demo ? "Demo archive" : "My archive"}</span>${icon("chevron-right")}</button><div id="quick"></div><div id="destinations"></div><div id="compose"></div>`;
   navigation(page, nav, !!S.drafts.new);
 }
+// Retain the current list, its filters and the keyboard position for the reader.
+let readingOrigin;
 function go(p, id) {
   close();
   if (S.setup && ["Settings", "Record"].includes(p)) {
@@ -163,6 +166,18 @@ function go(p, id) {
   flush = () => {};
   cleanup();
   cleanup = () => {};
+  if (readingOrigin) {
+    delete readingOrigin.article.dataset.retained;
+    readingOrigin = null;
+  }
+  if (p==="Universe" && typeof id==="string" && find(id) &&
+      ["Journal","Index","Favorites","Ask","Connections"].includes(page)) {
+    const article=main.querySelector("article");
+    if(article) {
+      readingOrigin={page,article,offset:main.scrollTop,windowY:window.scrollY,focus:document.activeElement};
+      article.dataset.retained="true";
+    }
+  }
   page = p;
   header();
   document.documentElement.dataset.theme = (
@@ -183,8 +198,9 @@ function go(p, id) {
   main.innerHTML = "";
   release();
   views[p](id);
+  main.scrollTop = 0;
   window.scrollTo(0, 0);
-  if (p !== "Record") {
+  if (p !== "Record" && !document.body.classList.contains("reading")) {
     const heading = main.querySelector("h1");
     if (heading) {
       heading.tabIndex = -1;
@@ -226,10 +242,10 @@ function editor(id) {
     draft = S.drafts[slot],
     d = draft?.data || find(id) || { date: date() },
     v = draft?.v ?? find(id)?.v ?? 0;
-  main.innerHTML = `<article><form id="edit"><div class="composer">
+  main.innerHTML = `<article><h1 class="editor-heading">${id?"Edit dream":draft?"Resume draft":"Record a dream"}</h1><form id="edit"><div class="composer">
  <input class="title" name="title" placeholder="Untitled dream" aria-label="Title" value="${esc(d.title)}">
  <textarea class="story" name="text" aria-label="Dream" required placeholder="What do you remember?">${esc(d.text)}</textarea><div class="row spread">${btn("Universe", "Cancel")}<small id="saved">${draft ? "Draft recovered" : ""}</small><button class="primary">Save dream</button></div></div>
- <div class="row spread"><small>${esc(d.date)}</small><small id="words"></small></div><details><summary>Date, details & reflections</summary> <div class="row">${input("date", "Date", d.date, "date", "required") + input("time", "Approximate time", d.time, "time")}</div>
+ <div class="row spread"><small>${esc(prettyDate(d.date))}</small><small id="words"></small></div><details><summary>Date, details & reflections</summary> <div class="row">${input("date", "Date", d.date, "date", "required") + input("time", "Approximate time", d.time, "time")}</div>
 <p>Separate names, feelings and themes with commas.</p><div class="grid">
  ${Object.entries(labels)
    .slice(0, 6)
@@ -273,10 +289,11 @@ function editor(id) {
   const measure = () => {
     story.style.height = "auto";
     story.style.height = story.scrollHeight + "px";
-    $("#words").textContent =
-      story.value.trim().split(/\s+/).filter(Boolean).length + " words";
+    const words=story.value.trim().split(/\s+/).filter(Boolean).length;
+    $("#words").textContent=words+(words===1?" word":" words");
   };
   form.oninput = () => {
+    $("#edit .composer + div small").textContent=prettyDate(form.elements.date.value);
     measure();
     dirty = true;
     status.textContent = "Saving…";
@@ -321,6 +338,9 @@ window.onpagehide = () => flush();
 document.onvisibilitychange = () => {
   if (document.hidden) flush();
 };
+const readableDate = new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const prettyDate = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) ? readableDate.format(new Date(day)) : day;
+const reportTitle = r => (r.title||"Dream report").split(" – ").map(prettyDate).join(" – ");
 const graphView = Symbol("graph");
 const actions = { Close: close, Record: (id) => go("Record", id) };
 actions.Map = () => go("Universe",graphView);
@@ -352,6 +372,9 @@ actions.ResetDemo = async () => {
 document.onclick = (e) => {
   let a = e.target.closest("[data-a]")?.dataset.a;
   if (!a) return;
+  dispatch(a);
+};
+function dispatch(a) {
   let [k, id] = a.split(":");
   if (
     ["Universe", "Timeline"].includes(page) &&
@@ -364,8 +387,7 @@ document.onclick = (e) => {
   }
   if (k === "Timeline" && page === "Timeline") return;
   if (k === "Read") {
-    close();
-    if (page === "Universe" && $("#map")) actions.Locate(id);
+    if (page === "Universe" && $("#map")) {close();actions.Locate(id);}
     else go("Universe", id);
     return;
   }
@@ -373,9 +395,16 @@ document.onclick = (e) => {
   else if (Object.hasOwn(views, k)) go(k, id);
 };
 document.onkeydown = (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==="k") {
+    e.preventDefault();
+    if (S && (!modal.open || modal.dataset.closing)) actions.Quick();
+    else if ($("#finder")) close();
+    return;
+  }
+  if (modal.open) return;
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter")
     $("#edit")?.requestSubmit();
-  if (modal.open || e.target.matches("input,textarea,select")) return;
+  if (e.target.matches("input,textarea,select")) return;
   if (e.key === "Escape" && page === "Record") return go("Universe");
   if (e.key === "n" && page !== "Record" && !e.ctrlKey && !e.metaKey)
     go("Record");
@@ -392,12 +421,32 @@ const views = {
     actions.Time();
   },
 };
+async function toggleStar(id,button) {
+  if(!button || button.disabled || !find(id))return;
+  button.disabled=true;
+  try {
+    // Sequence rapid presses so each update starts from the last saved profile.
+    const save=saveQueue.then(async()=>{
+      const ids=new Set(S.prefs.favorites||[]);
+      if(ids.has(id)) ids.delete(id); else ids.add(id);
+      const updated=await api("profile",{...S.prefs,favorites:[...ids]});
+      S.prefs=updated.prefs;
+      button.setAttribute("aria-pressed",String(ids.has(id)));
+      notice(ids.has(id)?"Added to Favorites":"Removed from Favorites");
+      if(page==="Favorites") views.Favorites();
+    });
+    saveQueue=save.catch(()=>{});
+    await save;
+  } catch { notice("Could not update Favorites"); }
+  finally { button.disabled=false; }
+}
+actions.Star = id=>toggleStar(id,document.querySelector('[data-a="Star:'+CSS.escape(id)+'"]'));
 views.Favorites = () => {
   const ids=S.prefs.favorites||[];
   const records=S.dreams.filter(d=>ids.includes(d.id)).map(d=>({id:d.id,title:title(d),date:d.date}));
-  shell("Favorites", records.length ? '<div id="favorites"></div>' :
-    '<p>Choose Favorite in a dream’s details to keep it here.</p>'+btn("Journal","Browse journal"));
+  shell("Favorites", '<div id="favorites"></div>');
   if(records.length) favorites($("#favorites"),records);
+  else emptyFavorites($("#favorites"));
 };
 views.Index = () => {
   shell(
@@ -419,7 +468,7 @@ boot().catch(() => {
 });
 import { keys, split, concepts, nearest, vector, words } from "./graph.js";
 const item = (d) =>
-  `<button class="item" data-a="Read:${esc(d.id)}"><small>${esc(d.date)} · ${esc(d.time || "Time unknown")} ${S.drafts[d.id] ? " · Draft" : ""}</small><h3>${esc(title(d))}</h3><p>${esc(d.text.slice(0, 128))}${d.text.length > 128 ? "…" : ""}</p></button>`;
+  `<button class="item" data-a="Read:${esc(d.id)}"><small>${esc(prettyDate(d.date))}${d.time?" · "+esc(d.time):""} ${S.drafts[d.id] ? " · Draft" : ""}</small><h3>${esc(title(d))}</h3><p>${esc(d.text.slice(0, 128))}${d.text.length > 128 ? "…" : ""}</p></button>`;
 const list = (ds) =>
   ds.length ? ds.map(item).join("") : "<p>No matching records.</p>";
 function shell(t, body, action = "") {
@@ -428,7 +477,7 @@ function shell(t, body, action = "") {
   heading(main.querySelector("h1"), t);
 }
 function searchBox() {
-  return `<input id="q" type="search" placeholder="Search dreams…" aria-label="Search dreams"><details><summary>Filters</summary><div class="grid">${input("from", "From", "", "date") + input("to", "Through", "", "date") + keys.map((k) => input(k, labels[k])).join("")}</div></details>`;
+  return `<input id="q" aria-label="Search dreams" type="search" placeholder="Search dreams…"><details><summary>Filters</summary><div class="grid">${input("from", "From", "", "date") + input("to", "Through", "", "date") + keys.map((k) => input(k, labels[k])).join("")}</div></details>`;
 }
 function filter(parent, show) {
   let f = () => {
@@ -461,18 +510,55 @@ function filter(parent, show) {
   parent.onsubmit = (e) => e.preventDefault();
   f();
 }
+function excerpt(text) {
+  const line = text.trim();
+  if (line.length <= 180) return line;
+  const beginning = line.slice(0,180);
+  return (beginning.replace(/\s+\S*$/, "") || beginning) + "…";
+}
 views.Journal = () => {
+  if (!S.dreams.length) {
+    shell("Journal", '<div id="library"></div>');
+    journal($("#library"), [], true);
+    return;
+  }
   shell(
     "Journal",
     `<form id="filters">${searchBox()}<select name="order" aria-label="Order"><option>Newest first</option><option>Oldest first</option></select></form><div id="library"></div>`,
   );
   filter($("#filters"), (ds) => {
     if ($("#filters").elements.order.selectedIndex) ds.reverse();
-    journal($("#library"),ds.map(d=>({id:d.id,title:title(d),date:d.date,text:d.text.slice(0,180),tone:d.during})));
+    journal($("#library"),ds.map(d=>({id:d.id,title:title(d),date:prettyDate(d.date),text:excerpt(d.text),tone:d.during,favorite:!!S.prefs.favorites?.includes(d.id)})));
   });
+};
+actions.Quick = () => {
+  const records=S.dreams;
+  const entry=d=>({id:d.id,title:title(d),date:prettyDate(d.date)});
+  popup("Search dreams",'<div id="finder"></div>');
+  finder($("#finder"),{
+    recent:records.slice(0,4).map(entry),
+    commands:[
+      [S.drafts.new?"Resume draft":"Record a dream","Record"],
+      ["Open dream graph","Map"],["Dream index and filters","Index"],
+      ["Recurring themes","Connections:3"],["Graph guide","MapGuide"],
+      ...(records.length?[["Latest dream","Read:"+records[0].id]]:[]),
+      ...Object.entries(nav).map(([route,name])=>[name,route]),
+      ["Switch archive","Switch"]
+    ],
+    lookup:async q=>{
+      const matches=await searchArchive(q,records);
+      const term=q.toLowerCase();
+      const literal=records.filter(d=>d.date.includes(term)||title(d).toLowerCase().includes(term));
+      return [...new Set([...literal,...matches.ds])].slice(0,30).map(entry);
+    },
+    choose:a=>queueMicrotask(()=>{if(a==="Timeline" && $("#map"))close();dispatch(a)})
+  });
+  $("#finder input").focus();
 };
 actions.Search = () => {
   if ($("#query")) return $("#query").focus();
+  if (main.querySelector("#q")) return main.querySelector("#q").focus();
+  if (matchMedia("(min-width: 1000px)").matches) return actions.Quick();
   popup(
     "Find a dream",
     `<div class="row">${btn("Ask", "Ask the archive", "search")}</div><form id="filters">${searchBox()}</form><div id="results"></div>`,
@@ -584,7 +670,7 @@ views.Settings = () => {
  <section><h2>Demonstration archive</h2>${btn("Switch", "Switch archive") + (demo ? btn("ResetDemo", "Reset fictional records") : "")}</section><section ${demo ? "hidden" : ""}><h2>Backup and recovery</h2>
  <p>Last verified local copy · ${esc(S.backup || "None")}</p><p>Encrypted destination · ${S.external ? "Configured" : "Not configured"}</p>
  <p>Keep an independent copy on a separate device. See README for encryption, restoration and JSON import. Exports contain private plaintext.</p>
- <div class="row wrap">${btn("Backup", "Back up now", "shield-check", "outline") + btn("Export", "Full JSON", "download") + btn("Markdown", "Markdown", "download")}</div>
+ <div class="row wrap">${btn("Backup", "Back up now", "shield-check", "quiet-action") + btn("Export", "Full JSON", "download") + btn("Markdown", "Markdown", "download")}</div>
  <p>Anyone with access to this computer may be able to open the running archive. Quit the server when finished.</p></section>`,
     "",
   );
@@ -677,7 +763,7 @@ views.Connections = (index = 0) => {
                         .map(([v]) => v),
                     )
                     .join(", ") || "—",
-                )}</p>${btn("Group:" + i, "See on map", "network")}<details><summary>Confirm, rename or merge</summary><p>Choose mentions and assign an existing label to merge.</p><form class="rename" data-key="${k}" data-name="${esc(name)}">${ds.map((d) => `<label class="row"><input type="checkbox" name="id" value="${esc(d.id)}">${esc(title(d))} · ${esc(d.date)}</label>`).join("")}${input("name", "Confirmed label", name)}<div class="row wrap"><button class="outline">Apply to selected</button><button value="remove">Remove tag</button></div></form></details>${list(ds)}</details>`,
+                )}</p>${btn("Group:" + i, "See on map", "network")}<details><summary>Confirm, rename or merge</summary><p>Choose mentions and assign an existing label to merge.</p><form class="rename" data-key="${k}" data-name="${esc(name)}">${ds.map((d) => `<label class="row"><input type="checkbox" name="id" value="${esc(d.id)}">${esc(title(d))} · ${esc(d.date)}</label>`).join("")}${input("name", "Confirmed label", name)}<div class="row wrap"><button class="quiet-action">Apply to selected</button><button value="remove">Remove tag</button></div></form></details>${list(ds)}</details>`,
             )
             .join("")}</section>`
         : "";
@@ -777,7 +863,7 @@ views.Revision = async (key) => {
       .filter(([k]) => d[k] && k !== "links")
       .map(([k, l]) => `<p>${l} · ${esc(d[k])}</p>`)
       .join("")}`,
-    btn("Read:" + id, "Latest revision", "chevron-right", "outline"),
+    btn("Read:" + id, "Latest revision", "chevron-right", "quiet-action"),
   );
 };
 function calendar(r) {
@@ -831,12 +917,12 @@ function publication(r) {
           : "";
       })
       .join("");
-  return `<div class="publication"><small>${esc(r.created.slice(0, 10))} · ${demo ? "Fictional demo" : "Personal report"}</small><h2>${esc(r.title)}</h2>
+  return `<div class="publication"><small>${esc(prettyDate(r.created.slice(0, 10)))} · ${demo ? "Fictional demo" : "Personal report"}</small><h2>${esc(reportTitle(r))}</h2>
  <p>${n} recorded · ${esc(caveat)}</p>
  ${r.prev ? `<details><summary>Previous equal-length period from ${esc(r.prev)} · ${r.previous.length} records</summary>${refs(r.previous.map((d) => d.id))}</details>` : ""}
  ${r.series.length > 1 ? `<h3>Dreams recorded by month</h3>${chart(r.series)}` : ""}
- ${r.series.map((s) => `<details><summary>${esc(s.m)} · ${s.ids.length} recorded · Leading emotion ${esc(s.emotion)}</summary><p>Vividness ${esc(s.vivid)} · Recall ${esc(s.recall)}</p>${refs(s.ids)}</details>`).join("")}
- ${calendar(r)}<h3>Content & recall</h3><p>Bars show the share of all ${n} records. Up to six leading labels per category. Suggested themes use keyword matching.</p>
+ <details class="report-group"><summary>Monthly details · ${r.series.length} months</summary>${r.series.map((s) => `<details><summary>${esc(s.m)} · ${s.ids.length} recorded · Leading emotion ${esc(s.emotion)}</summary><p>Vividness ${esc(s.vivid)} · Recall ${esc(s.recall)}</p>${refs(s.ids)}</details>`).join("")}
+ </details>${r.sample.length>=4 ? `<details class="report-group"><summary>Recording history</summary>${calendar(r)}</details>` : ""}<details class="report-group"><summary>Content & recall</summary><p>Bars show the share of all ${n} records. Up to six leading labels per category. Suggested themes use keyword matching.</p>
  ${r.rows
    .filter((row) => row.count > 0)
    .map(
@@ -844,7 +930,7 @@ function publication(r) {
        `<details><summary><span>${esc(row.label)}</span> <strong>${row.count}</strong><small>${esc(row.detail)}</small><meter min="0" max="${n || 1}" value="${row.count}"></meter></summary>${refs(row.ids)}</details>`,
    )
    .join("")}
- <h3>Research & limitations</h3><p>Structured diaries support comparisons between reports. This custom journal has no clinical scoring. <a href="https://pubmed.ncbi.nlm.nih.gov/33178086/" rel="noreferrer" target="_blank">The Dreamland (2020)</a></p></div>`;
+ </details><h3>Research & limitations</h3><p>Structured diaries support comparisons between reports. This custom journal has no clinical scoring. <a href="https://pubmed.ncbi.nlm.nih.gov/33178086/" rel="noreferrer" target="_blank">The Dreamland (2020)</a></p></div>`;
 }
 views.Insights = () => {
   shell(
@@ -899,7 +985,7 @@ views.Reports = () =>
       ? S.reports
           .map(
             (r, i) =>
-              `<button class="item" data-a="Issue:${i}"><small>${esc(r.created.slice(0, 10))} · ${demo ? "Demo · " : ""}${r.sample.length} records</small><h2>${esc(r.title)}</h2><p>${r.series.length} months represented · ${r.previous.length} records in comparison period</p></button>`,
+              `<button class="item" data-a="Issue:${i}"><small>${esc(prettyDate(r.created.slice(0, 10)))} · ${demo ? "Demo · " : ""}${r.sample.length} records</small><h2>${esc(reportTitle(r))}</h2><p>${r.series.length} month${r.series.length===1?"":"s"} represented · ${r.previous.length} records in comparison period</p></button>`,
           )
           .join("")
       : "<p>Choose a period in Insights to save your first report.</p>",
@@ -910,17 +996,19 @@ views.Issue = (i) => {
   shell(
     "Report",
     publication(currentReport),
-    btn("Download", "Export", "download", "outline"),
+    btn("Download", "Export", "download", "quiet-action"),
   );
 };
 views.Ask = () => {
   shell(
     "Ask your dreams",
-    `<form id="ask" class="row"><input aria-label="Question" placeholder="When did I first dream about the ocean?" required><button class="primary">Ask</button></form><div class="row wrap">${["When did I first dream about the ocean?", "Which people appear together most frequently?", "Show me dreams involving unfamiliar buildings", "Which dreams resemble the one I recorded last night?", "How has the recorded emotional content changed over time?"].map((t, i) => btn("Example:" + i, t, "", "outline")).join("")}</div><div id="answer"></div>`,
+    `<form id="ask" class="row"><input aria-label="Question" placeholder="When did I first dream about the ocean?" required><button class="primary">Ask</button></form><div id="answer" aria-live="polite"></div><div id="suggestions"></div>`,
     "",
   );
+  prompts($("#suggestions"),["When did I first dream about the ocean?", "Which people appear together most frequently?", "Show me dreams involving unfamiliar buildings", "Which dreams resemble the one I recorded last night?", "How has the recorded emotional content changed over time?"]);
   let form = $("#ask");
   actions.Example = (i) => {
+    if($("#answer").hasAttribute("aria-busy"))return;
     form.firstChild.value = $('[data-a="Example:' + i + '"]').textContent;
     form.requestSubmit();
   };
@@ -928,7 +1016,10 @@ views.Ask = () => {
     e.preventDefault();
     const q = form.firstChild.value,
       answer = $("#answer");
+    if(answer.hasAttribute("aria-busy")||!q.trim())return;
     answer.setAttribute("aria-busy", "true");
+    form.querySelector("button").disabled=true;
+    try {
     let r =
       /appear together|most common themes|emotional content changed|resemble the one|similar to last night/i.test(
         q,
@@ -945,9 +1036,10 @@ views.Ask = () => {
         )
         .join("")}</section>`,
     );
-    answer.removeAttribute("aria-busy");
     reveal(answer.firstElementChild);
-    form.reset();
+    if(form.firstChild.value===q) form.reset();
+    } catch { notice("Unable to search the archive. Try again."); }
+    finally {answer.removeAttribute("aria-busy");form.querySelector("button").disabled=false}
   };
 };
 
@@ -1073,18 +1165,7 @@ function universe(id) {
     release();
     const details = $("#dream-details"), card = $("#dream-card");
     const star = $("#favorite");
-    star.onclick = async () => {
-      const ids=new Set(S.prefs.favorites || []);
-      if(ids.has(d.id)) ids.delete(d.id); else ids.add(d.id);
-      star.disabled=true;
-      try {
-        const updated=await api("profile",{...S.prefs,favorites:[...ids]});
-        S.prefs=updated.prefs;
-        star.setAttribute("aria-pressed",String(ids.has(d.id)));
-        notice(ids.has(d.id)?"Added to Favorites":"Removed from Favorites");
-      } catch {notice("Could not update Favorites")}
-      finally {star.disabled=false}
-    };
+    star.onclick = () => toggleStar(d.id,star);
     const expandDream = () => {
       reader.classList.add("expanded");
       card.hidden = true;
@@ -1150,6 +1231,27 @@ function universe(id) {
     };
   }
   actions.Exit = () => {
+    if(readingOrigin) {
+      const prior=readingOrigin;
+      readingOrigin=null;
+      delete prior.article.dataset.retained;
+      cleanup();
+      cleanup=()=>{};
+      page=prior.page;
+      document.body.className="";
+      header();
+      main.replaceChildren(prior.article);
+      release();
+      if(page==="Favorites") views.Favorites();
+      main.querySelectorAll(".star-entry").forEach(button=>{
+        button.setAttribute("aria-pressed",String(!!S.prefs.favorites?.includes(button.dataset.a.slice(5))));
+      });
+      main.scrollTop=prior.offset;
+      window.scrollTo(0,prior.windowY);
+      (prior.focus?.isConnected && prior.focus!==document.body ? prior.focus : main).focus({preventScroll:true});
+      reveal(main,0);
+      return;
+    }
     hideLayer(reader);
     document.body.classList.remove("reading");
     scene.close();
@@ -1184,7 +1286,7 @@ function universe(id) {
   actions.Out = () => scene.zoom(0.74);
   actions.Fit = () => {
     if (!reader.hidden && !reader.inert) actions.Exit();
-    scene.fit();
+    if(reader.isConnected) scene.fit();
   };
   actions.Filter = () => {
     popup(
@@ -1261,7 +1363,7 @@ function universe(id) {
   touch.addEventListener("pointerdown", collapse);
   $("#map").addEventListener("pointerdown", collapse);
   const keysMap = (e) => {
-    if (modal.open) return;
+    if (modal.open || e.defaultPrevented) return;
     if (e.key === "Escape") {
       if (!menu.hidden || !results.hidden) {
         collapse();

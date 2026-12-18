@@ -9,3 +9,5 @@ The Insights range picker adapts the supplied sliding lens, clipped bands and th
 Floating Dock uses a neutral surface behind the magnifying icons. Keep the card free of an outer glass panel. Velvet Haze belongs on active controls, and Guide stays untextured.
 
 The feather uses the supplied Liquid Glass Button filter and paired light and dark edge shadows. Its accessible label distinguishes recording from resuming a draft. Retain opaque-mode overrides.
+
+On desktop the dock uses 92% panel color with a 14px backdrop blur. Opaque mode and reduced transparency use a solid panel. The command palette uses the reading surface and a single selected row. Notifications sit clear of the dock.

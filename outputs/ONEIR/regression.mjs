@@ -24,7 +24,8 @@ const browser = await chromium.launch({
 });
 const errors = [];
 try {
-  for (const [width, height] of [
+  const mac=process.env.ONEIR_MAC==="1";
+  for (const [width, height] of mac ? [[1280,800],[1512,982]] : [
     [1440, 900],
     [820, 1180],
     [390, 844],
@@ -33,7 +34,7 @@ try {
     const p = await browser.newPage({
       viewport,
       hasTouch: width < 1000,
-      ...(width === 1440 ? { recordVideo: { dir: out, size: viewport } } : {}),
+      ...(width === (mac ? 1280 : 1440) ? { recordVideo: { dir: out, size: viewport } } : {}),
     });
     p.on("pageerror", (e) => {
       console.log(e.stack);
@@ -139,12 +140,30 @@ try {
     await p.goto(base + "#demo");
     const tab = name => click('[role=tab][aria-label="'+name+'"]');
     const graph = async () => {
-      await tab("Graph");
-      await click('[role=tabpanel] [data-a=Map]');
+      if(width>=1000) await click(".graph-action [data-a=Map]");
+      else {
+        await tab("Graph");
+        await click('[role=tabpanel] [data-a=Map]');
+      }
       await p.waitForSelector("#map[data-ready=true]");
     };
     await p.waitForSelector(".dreams-globe canvas");
     await shot("explore");
+    if(width>=1000){
+      await p.keyboard.press("Meta+k");
+      await p.waitForSelector("#finder input");
+      await p.fill("#finder input","ocean");
+      await p.waitForSelector('#finder [cmdk-item][data-value^="dream-"]');
+      await shot("finder");
+      await p.keyboard.press("Enter");
+      await p.waitForSelector("#reader .rmc-card");
+      await click("[data-a=Exit]");
+      await nav("Universe");
+      await p.keyboard.press("Meta+k");
+      await p.waitForSelector("#finder input");
+      await p.keyboard.press("Escape");
+      await p.waitForSelector("dialog",{state:"hidden"});
+    }else{
     await tab("Dreams");
     await p.locator('[role=tab][aria-label=Dreams]').press("ArrowRight");
     await p.keyboard.press("Enter");
@@ -156,6 +175,7 @@ try {
     await shot("tools");
     await p.mouse.click(5,100);
     await p.waitForSelector('[role=tabpanel]',{state:"hidden"});
+    }
     await graph();
     const first = await fit(30);
     await p.waitForSelector(".oneir-dock");
@@ -251,13 +271,39 @@ try {
     await click("#library section:nth-child(2) .entry");
     await p.waitForSelector(".entry[aria-expanded=true] canvas");
     await shot("journal");
+    if (width>=1000) {
+      const active='.journal-excerpt[aria-hidden=false] ';
+      await p.selectOption('#filters select[name=order]',{index:1});
+      await click("#library section:nth-child(6) .entry");
+      await p.waitForSelector("#library section:nth-child(6) .entry[aria-expanded=true]");
+      const star=p.locator(active+".star-entry");
+      const previous=await star.getAttribute("aria-pressed");
+      await star.click();
+      await p.waitForSelector(active+'.star-entry[aria-pressed="'+(previous!=="true")+'"]');
+      await click(active+'[data-a^="Read:"]');
+      await p.waitForSelector("#reader .rmc-card");
+      await click("[data-a=Exit]");
+      await p.waitForSelector("#library section:nth-child(6) .entry[aria-expanded=true]");
+      assert.equal(await p.inputValue('#filters select[name=order]'),'Oldest first');
+      await star.click();
+      await p.waitForSelector(active+'.star-entry[aria-pressed="'+previous+'"]');
+    }
     await nav("Universe");
+    if(width>=1000){
+      await click("#quick button");
+      await p.fill("#finder input","recurring themes");
+      await click('#finder [cmdk-item][data-value="Connections:3"]');
+      await p.waitForSelector(".tabs button:nth-child(4).current");
+      await nav("Universe");
+      await graph();
+    }else{
     await tab("Themes");
     await click('[role=tabpanel] [data-a="Connections:3"]');
     await p.waitForSelector(".tabs button:nth-child(4).current");
     await nav("Universe");
     await tab("Graph");
     await p.keyboard.press("Escape");
+    }
     await nav("Connections");
     await p.waitForTimeout(550);
     await click(".gf-hit");
@@ -313,7 +359,7 @@ try {
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.goto(base + "index.html");
     await click("#compose button");
-    if (width === 1440) {
+    if (width === (mac ? 1280 : 1440)) {
       await p.fill("#setup input", "Test only");
       await click("#setup button");
     }

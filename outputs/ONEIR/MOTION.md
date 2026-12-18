@@ -13,3 +13,7 @@ Explore → Guide interpolates row height and opacity. Insights uses the supplie
 Floating Dock uses pointer distance and springs on desktop and a staggered menu on phones. Report periods retain LiquidLens. Velvet Haze runs on active tabs and Journal selections. The Dream Morph Card measures its two layouts and interpolates artwork, typography and controls with the original springs. Preserve hover, focus, touch, carousel controls and reduced motion.
 
 Explore uses Kara UI’s measured shell, label and tab springs and content variants with outside pointer and Escape dismissal. Arrow keys move between controls. Arrow Up enters the open panel. Page transitions use opacity so an interrupted animation cannot reposition fixed controls. Elastic Gallery preserves the supplied flex and artwork transitions with a reduced-motion override.
+
+## Desktop interactions
+
+Use the existing native dialog with Motion for the command palette. Keep typing immediate. Cancel obsolete lookups and discard stale results. The 140 ms search debounce applies only to retrieval. Keep Ask prompts in place and move the shared Animated Background between them. Reduced motion uses a zero-duration highlight. Keep the selected journal row mounted when reading a dream so closing it restores the original position.

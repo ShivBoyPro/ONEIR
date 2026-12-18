@@ -56,3 +56,9 @@ This revision supersedes the atmospheric rendering above.
 - [Kara UI Expandable Tabs](https://karaui.kamisama-v0.my.id/r/expandable-tabs.json) installed through shadcn. The registry component and ease constants are in components/ui/expandable-tabs.tsx and lib/ease.ts. Arrow navigation and focus restoration extend the original dismiss behavior. The upstream MIT notice is in THIRD-PARTY.txt.
 - The supplied Elastic Gallery export fdce1e32 provides Favorites. Local ArtCanvas scenes take the place of remote demo photographs and Next Image. The original flex transitions run across groups of up to five saved dreams.
 - The supplied Liquid Glass Button export e7d5ef3f provides the icon treatment, inset shadows and refraction filter. The app keeps its per-instance filter identifiers.
+
+## Mac search and feedback
+
+- Reviewed [Command](https://21st.dev/@shadcn/components/command), [Kbd](https://preview.21st.dev/%40shadcn/components/kbd/kbd-button) and [Empty](https://21st.dev/@shadcn/components/empty/outline) through 21st.dev. The original [shadcn/ui registry files](https://github.com/shadcn-ui/ui/tree/main/apps/v4/registry/new-york-v4/ui) live in components/ui/{command,kbd,empty}.tsx. Imports point to ONEIR’s cn helper. Command uses cmdk and omits the optional Dialog wrapper because the app owns a native dialog and its focus lifecycle.
+- [Animated Background](https://dev.21st.dev/@ibelick/components/animated-background) uses [ibelick’s original implementation](https://github.com/ibelick/motion-primitives/blob/main/components/core/animated-background.tsx) in components/ui/animated-background.tsx. It moves a single highlight between the existing Ask prompts.
+- See THIRD-PARTY.txt for the MIT notices, including runtime dependencies. All search and navigation use the current archive and the app’s existing routes.
